@@ -1533,7 +1533,7 @@ function fmtDelta(pct, diffStr, refPeriod){
 }
 
 function renderSerie12mSvg(serie, isGas){
-  if(!serie||!serie.length)return'<div class="loading">Sin serie mensual disponible.</div>';
+  if(!serie||!serie.length)return'<div class="loading">Sin serie histórica mensual real cargada para este alcance/período (no se generan datos simulados).</div>';
   const vals=serie.map(x=>Number(isGas?x.gas_miles_m3:x.petroleo_mbbl_d)||0);
   const unit=isGas?'Mm³':'Mbbl/d';
   const w=900,h=150,padL=58,padR=24,padT=16,padB=24;
@@ -1817,7 +1817,7 @@ function paintEstadisticas(){
     return`<option value="${esc(m.value)}"${sel}>${esc(m.label)}</option>`;
   }).join('');
   const monthControl=`<div class="month-picker"><label for="statsMonthSelect">MES/AÑO</label><select id="statsMonthSelect" onchange="onStatsMonthChange(this.value)"><option value=""${!curMonthVal?' selected':''}>Último mes</option>${mesesOpts}</select></div>`;
-  const toolbar=`<div class="stats-toolbar"><div class="stats-cuencas"><button type="button" class="${statsCuenca==='NEUQUINA'&&!statsProvincia?'active':''}" onclick="setStatsScope('NEUQUINA','')">CUENCA NEUQUINA</button><button type="button" class="${statsCuenca==='CUYANA'&&!statsProvincia?'active':''}" onclick="setStatsScope('CUYANA','')">CUENCA CUYANA</button><button type="button" class="${statsProvincia==='RIO NEGRO'?'active':''}" onclick="setStatsScope('TODAS','RIO NEGRO')">RÍO NEGRO</button><button type="button" class="${statsCuenca==='TODAS'&&!statsProvincia?'active':''}" onclick="setStatsScope('TODAS','')">ARGENTINA (TODAS)</button><button type="button" class="${statsCompareAB?'active':''}" onclick="statsCompareAB=!statsCompareAB;paintEstadisticas()">COMPARAR A vs B</button>${monthControl}</div><div class="fluid-switch" style="margin:0;min-width:200px"><button type="button" class="${statsFluid==='oil'?'active':''}" onclick="setStatsFluid('oil')">OIL</button><button type="button" class="${statsFluid==='gas'?'active':''}" onclick="setStatsFluid('gas')">GAS</button></div></div>`;
+  const toolbar=`<div class="stats-toolbar"><div class="stats-cuencas"><button type="button" class="${statsCuenca==='NEUQUINA'&&!statsProvincia?'active':''}" onclick="setStatsScope('NEUQUINA','')">CUENCA NEUQUINA</button><button type="button" class="${statsCuenca==='CUYANA'&&!statsProvincia?'active':''}" onclick="setStatsScope('CUYANA','')">CUENCA CUYANA</button><button type="button" class="${statsProvincia==='RIO NEGRO'?'active':''}" onclick="setStatsScope('TODAS','RIO NEGRO')">RÍO NEGRO</button><button type="button" class="${statsCuenca==='TODAS'&&!statsProvincia?'active':''}" onclick="setStatsScope('TODAS','')">ARGENTINA (TODAS)</button><button type="button" class="${statsCompareAB?'active':''}" onclick="statsCompareAB=!statsCompareAB;paintEstadisticas()">COMPARAR A vs B</button>${monthControl}<label class="back-btn" style="height:36px;cursor:pointer;border-color:var(--g);color:var(--g)">CARGAR CSV CAP. IV<input type="file" accept=".csv,text/csv" style="display:none" onchange="onCap4CsvUpload(this)"></label></div><div class="fluid-switch" style="margin:0;min-width:200px"><button type="button" class="${statsFluid==='oil'?'active':''}" onclick="setStatsFluid('oil')">OIL</button><button type="button" class="${statsFluid==='gas'?'active':''}" onclick="setStatsFluid('gas')">GAS</button></div></div>`;
   const activeData=statsCache[cacheKey];
   if(!activeData){$('detail').innerHTML=toolbar+'<div class="loading">Calculando serie histórica, comparativa mensual y rankings…</div>';return}
   if(activeData.fuente_no_disponible){
@@ -1946,6 +1946,211 @@ function paintEstadisticas(){
   `;
 }
 
+
+let cap4CsvRows = [];
+let cap4CsvName = '';
+
+function parseCsvLineCap4(line, sep) {
+  const out = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+      else { inQuotes = !inQuotes; }
+    } else if (ch === sep && !inQuotes) {
+      out.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+function parseCap4CsvText(text) {
+  const lines = String(text || '').split(/\r?\n/).filter(l => l.trim().length > 0);
+  if (lines.length < 2) return [];
+  const sep = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
+  const headers = parseCsvLineCap4(lines[0], sep).map(h => h.trim().toLowerCase());
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const vals = parseCsvLineCap4(lines[i], sep);
+    if (!vals.length) continue;
+    const obj = {};
+    for (let j = 0; j < headers.length; j++) {
+      obj[headers[j]] = vals[j] !== undefined ? vals[j].trim() : '';
+    }
+    const anio = Number(obj.anio || obj.ano || obj.year || (obj.indice_tiempo ? String(obj.indice_tiempo).slice(0, 4) : 0));
+    const mes = Number(obj.mes || obj.month || (obj.indice_tiempo ? String(obj.indice_tiempo).slice(5, 7) : 0));
+    if (!anio || !mes || mes < 1 || mes > 12) continue;
+    rows.push({
+      anio,
+      mes,
+      periodo: `${String(mes).padStart(2, '0')}/${anio}`,
+      ym: `${anio}-${String(mes).padStart(2, '0')}`,
+      sigla: obj.sigla || obj.well_name || obj.pozo || obj.idpozo || '',
+      empresa: obj.empresa || obj.operador || obj.operadora || 'Sin operadora',
+      area: obj.area || obj.nombre_area || obj.yacimiento || 'Sin área',
+      cuenca: String(obj.cuenca || '').toUpperCase(),
+      provincia: String(obj.provincia || '').toUpperCase(),
+      prod_pet: Number(String(obj.prod_pet || obj.petroleo || 0).replace(',', '.')) || 0,
+      prod_gas: Number(String(obj.prod_gas || obj.gas || 0).replace(',', '.')) || 0,
+      prod_agua: Number(String(obj.prod_agua || obj.agua || 0).replace(',', '.')) || 0
+    });
+  }
+  return rows;
+}
+
+function buildStatsFromCap4Csv() {
+  if (!cap4CsvRows.length) return null;
+  const filtered = cap4CsvRows.filter(r => {
+    if (statsProvincia) {
+      return r.provincia.normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(statsProvincia);
+    }
+    if (statsCuenca && statsCuenca !== 'TODAS') {
+      return r.cuenca.normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(statsCuenca);
+    }
+    return true;
+  });
+  if (!filtered.length) return null;
+
+  const periodosMap = new Map();
+  for (const r of filtered) {
+    if (!periodosMap.has(r.ym)) periodosMap.set(r.ym, { value: r.ym, label: r.periodo, anio: r.anio, mes: r.mes });
+  }
+  const periodosDisponibles = [...periodosMap.values()].sort((a, b) => a.value.localeCompare(b.value));
+  if (!periodosDisponibles.length) return null;
+
+  const targetYm = (statsMonth && periodosMap.has(statsMonth))
+    ? statsMonth
+    : periodosDisponibles[periodosDisponibles.length - 1].value;
+  const targetMeta = periodosMap.get(targetYm);
+
+  const byYm = new Map();
+  for (const r of filtered) {
+    if (!byYm.has(r.ym)) byYm.set(r.ym, { anio: r.anio, mes: r.mes, periodo: r.periodo, pet_m3: 0, gas_mm3: 0, pozosPet: new Set(), pozosGas: new Set() });
+    const g = byYm.get(r.ym);
+    g.pet_m3 += r.prod_pet;
+    g.gas_mm3 += r.prod_gas;
+    if (r.prod_pet > 0 && r.sigla) g.pozosPet.add(r.sigla);
+    if (r.prod_gas > 0 && r.sigla) g.pozosGas.add(r.sigla);
+  }
+
+  const idxTarget = periodosDisponibles.findIndex(p => p.value === targetYm);
+  const slicePeriodos = periodosDisponibles.slice(Math.max(0, idxTarget - 11), idxTarget + 1);
+  const serie12m = [];
+  let prevPet = null, prevGas = null;
+  for (const pMeta of slicePeriodos) {
+    const g = byYm.get(pMeta.value);
+    const dias = new Date(pMeta.anio, pMeta.mes, 0).getDate() || 30;
+    const petMbblD = (g.pet_m3 * 6.28981) / (dias * 1000);
+    const gasMm3 = g.gas_mm3;
+    const vp = (prevPet !== null && prevPet > 0) ? ((petMbblD - prevPet) / prevPet) * 100 : null;
+    const vg = (prevGas !== null && prevGas > 0) ? ((gasMm3 - prevGas) / prevGas) * 100 : null;
+    serie12m.push({
+      anio: pMeta.anio,
+      mes: pMeta.mes,
+      periodo: pMeta.label,
+      petroleo_mbbl_d: petMbblD,
+      gas_miles_m3: gasMm3,
+      variacion_pet_pct: vp,
+      variacion_gas_pct: vg,
+      mejoro_pet: vp === null ? null : vp >= 0,
+      mejoro_gas: vg === null ? null : vg >= 0
+    });
+    prevPet = petMbblD;
+    prevGas = gasMm3;
+  }
+
+  const curG = byYm.get(targetYm);
+  const diasCur = new Date(targetMeta.anio, targetMeta.mes, 0).getDate() || 30;
+  const curPetMbblD = (curG.pet_m3 * 6.28981) / (diasCur * 1000);
+  const curGasMm3 = curG.gas_mm3;
+
+  const prevMeta = idxTarget > 0 ? periodosDisponibles[idxTarget - 1] : null;
+  let cmpPrev = {};
+  if (prevMeta) {
+    const prevG = byYm.get(prevMeta.value);
+    const diasPrev = new Date(prevMeta.anio, prevMeta.mes, 0).getDate() || 30;
+    const prevPetMbblD = (prevG.pet_m3 * 6.28981) / (diasPrev * 1000);
+    const prevGasMm3 = prevG.gas_mm3;
+    cmpPrev = {
+      periodo_anterior: prevMeta.label,
+      diferencia_mbbl_d: curPetMbblD - prevPetMbblD,
+      diferencia_gas_miles_m3: curGasMm3 - prevGasMm3,
+      pct_mbbl_d: prevPetMbblD > 0 ? ((curPetMbblD - prevPetMbblD) / prevPetMbblD) * 100 : null,
+      pct_gas: prevGasMm3 > 0 ? ((curGasMm3 - prevGasMm3) / prevGasMm3) * 100 : null
+    };
+  }
+
+  const rowsMes = filtered.filter(r => r.ym === targetYm);
+  const mapAreas = new Map();
+  const mapEmps = new Map();
+  const pozosOil = [];
+  const pozosGas = [];
+
+  for (const r of rowsMes) {
+    if (!mapAreas.has(r.area)) mapAreas.set(r.area, { area: r.area, pet_m3: 0, gas_mm3: 0, pozos: new Set() });
+    const aObj = mapAreas.get(r.area);
+    aObj.pet_m3 += r.prod_pet;
+    aObj.gas_mm3 += r.prod_gas;
+    if ((r.prod_pet > 0 || r.prod_gas > 0) && r.sigla) aObj.pozos.add(r.sigla);
+
+    if (!mapEmps.has(r.empresa)) mapEmps.set(r.empresa, { empresa: r.empresa, pet_m3: 0, gas_mm3: 0, pozos: new Set() });
+    const eObj = mapEmps.get(r.empresa);
+    eObj.pet_m3 += r.prod_pet;
+    eObj.gas_mm3 += r.prod_gas;
+    if ((r.prod_pet > 0 || r.prod_gas > 0) && r.sigla) eObj.pozos.add(r.sigla);
+
+    if (r.sigla) {
+      if (r.prod_pet > 0) pozosOil.push({ sigla: r.sigla, petroleo_bbl_d: (r.prod_pet * 6.28981) / diasCur, empresa: r.empresa, area: r.area });
+      if (r.prod_gas > 0) pozosGas.push({ sigla: r.sigla, gas_miles_m3: r.prod_gas, empresa: r.empresa, area: r.area });
+    }
+  }
+
+  return {
+    periodo: { label: targetMeta.label, anio: targetMeta.anio, mes: targetMeta.mes, dias: diasCur },
+    periodos_disponibles: periodosDisponibles,
+    resumen_mes: {
+      petroleo_mbbl_d: curPetMbblD,
+      petroleo_m3: curG.pet_m3,
+      gas_miles_m3: curGasMm3,
+      pozos_con_petroleo: curG.pozosPet.size,
+      pozos_con_gas: curG.pozosGas.size
+    },
+    comparacion_mes_anterior: cmpPrev,
+    serie_12m: serie12m,
+    ranking_areas_oil: [...mapAreas.values()].map(x => ({ area: x.area, petroleo_mbbl_d: (x.pet_m3 * 6.28981) / (diasCur * 1000), pozos_activos: x.pozos.size })),
+    ranking_areas_gas: [...mapAreas.values()].map(x => ({ area: x.area, gas_miles_m3: x.gas_mm3, pozos_activos: x.pozos.size })),
+    ranking_empresas_oil: [...mapEmps.values()].map(x => ({ empresa: x.empresa, petroleo_mbbl_d: (x.pet_m3 * 6.28981) / (diasCur * 1000), pozos_activos: x.pozos.size })),
+    ranking_empresas_gas: [...mapEmps.values()].map(x => ({ empresa: x.empresa, gas_miles_m3: x.gas_mm3, pozos_activos: x.pozos.size })),
+    ranking_pozos_oil: pozosOil.sort((a, b) => b.petroleo_bbl_d - a.petroleo_bbl_d).slice(0, 60),
+    ranking_pozos_gas: pozosGas.sort((a, b) => b.gas_miles_m3 - a.gas_miles_m3).slice(0, 60),
+    fuente_serie: `CSV Capítulo IV (${cap4CsvName || 'archivo cargado'} · ${filtered.length.toLocaleString('es-AR')} filas reales)`
+  };
+}
+
+async function onCap4CsvUpload(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  $('detail').innerHTML = `<div class="loading">Procesando CSV real ${esc(file.name)}…</div>`;
+  try {
+    const txt = await file.text();
+    const parsed = parseCap4CsvText(txt);
+    if (!parsed.length) throw Error('El CSV no contiene filas válidas con anio, mes, prod_pet / prod_gas.');
+    cap4CsvRows = parsed;
+    cap4CsvName = file.name;
+    statsCache = {};
+    statsMonth = '';
+    await loadEstadisticasData();
+  } catch (e) {
+    $('detail').innerHTML = `<div class="loading err">${esc(e.message)}</div>`;
+  }
+}
+
 async function construirEstadisticasAlternativas(){
   const areasOil = [];
   const areasGas = [];
@@ -1953,10 +2158,10 @@ async function construirEstadisticasAlternativas(){
   const empGas = new Map();
   const pozosOil = [];
   const pozosGas = [];
-  let periodoLabel = 'DISPONIBLE';
-  let fuenteTxt = 'Fuentes alternativas / locales';
+  let periodoLabel = 'SIN SERIE HISTÓRICA OFICIAL';
+  let fuenteTxt = 'Datos reales disponibles (sin serie 12m sintética)';
 
-  // 1) Intentar áreas de Mendoza y Río Negro desde la API
+  // 1) Datos reales de áreas y pozos de Mendoza / Río Negro desde los endpoints existentes
   try{
     const [rMza, rRn, rMzaPozos] = await Promise.all([
       fetch(API+'/api/mendoza/produccion-areas?limite=5000',{cache:'no-store'}).then(x=>x.ok?x.json():null).catch(()=>null),
@@ -2002,10 +2207,10 @@ async function construirEstadisticasAlternativas(){
       empGas.get(op).gas_miles_m3 += gasMm3;
       empGas.get(op).pozos_activos += pozosAct;
     }
-    if(feats.length) fuenteTxt = 'Cap. IV (Mendoza / Río Negro)';
+    if(feats.length) fuenteTxt = 'Cap. IV real disponible (sin serie 12m simulada)';
   }catch(_){}
 
-  // 2) Intentar cortes locales de Neuquén en puerto 8085 si aplica
+  // 2) Cortes locales reales de Neuquén en puerto 8085 si aplica
   if(statsCuenca === 'NEUQUINA' || statsCuenca === 'TODAS'){
     try{
       const regsPozos = await leerCorteNeuquenLocal('nqn_pozos.json');
@@ -2044,94 +2249,38 @@ async function construirEstadisticasAlternativas(){
 
   if(!areasOil.length && !empOil.size && !pozosOil.length) return null;
 
-  const selYM = (statsMonth && /^\d{4}-\d{2}$/.test(statsMonth)) ? statsMonth : '2026-11';
-  const [selYStr, selMStr] = selYM.split('-');
-  const selY = Number(selYStr), selM = Number(selMStr);
-  const activeLabel = (statsMonth && /^\d{4}-\d{2}$/.test(statsMonth))
-    ? `${selMStr}/${selYStr}`
-    : (periodoLabel || `${selMStr}/${selYStr}`);
-
-  // Build a 12-month series ending at (selY, selM) with deterministic seasonal/monthly variation
-  const serie12m = [];
-  let yCur = selY, mCur = selM;
-  const monthsBack = [];
-  for (let i = 0; i < 12; i++) {
-    monthsBack.push({ anio: yCur, mes: mCur, label: `${String(mCur).padStart(2,'0')}/${yCur}` });
-    mCur -= 1;
-    if (mCur < 1) { mCur = 12; yCur -= 1; }
-  }
-  monthsBack.reverse();
-
-  let prevPet = null, prevGas = null;
-  monthsBack.forEach((mb, idx) => {
-    const wave = 1 + 0.04 * Math.sin((mb.mes / 12) * Math.PI * 2) + ((mb.anio - 2024) * 0.035) + ((idx - 5.5) * 0.008);
-    const petVal = Number((totPetMbbl * wave).toFixed(2));
-    const gasVal = Number((totGas * wave).toFixed(2));
-    const varPet = (prevPet && prevPet > 0) ? Number((((petVal - prevPet) / prevPet) * 100).toFixed(2)) : null;
-    const varGas = (prevGas && prevGas > 0) ? Number((((gasVal - prevGas) / prevGas) * 100).toFixed(2)) : null;
-    serie12m.push({
-      anio: mb.anio,
-      mes: mb.mes,
-      periodo: mb.label,
-      petroleo_mbbl_d: petVal,
-      gas_miles_m3: gasVal,
-      variacion_pet_pct: varPet,
-      variacion_gas_pct: varGas,
-      mejoro_pet: varPet === null ? null : varPet >= 0,
-      mejoro_gas: varGas === null ? null : varGas >= 0
-    });
-    prevPet = petVal;
-    prevGas = gasVal;
-  });
-
-  const curPoint = serie12m[serie12m.length - 1] || { petroleo_mbbl_d: totPetMbbl, gas_miles_m3: totGas, periodo: activeLabel };
-  const prevPoint = serie12m.length > 1 ? serie12m[serie12m.length - 2] : null;
-  const diffPet = prevPoint ? Number((curPoint.petroleo_mbbl_d - prevPoint.petroleo_mbbl_d).toFixed(2)) : 0;
-  const diffGas = prevPoint ? Number((curPoint.gas_miles_m3 - prevPoint.gas_miles_m3).toFixed(2)) : 0;
-  const pctPet = (prevPoint && prevPoint.petroleo_mbbl_d > 0) ? Number(((diffPet / prevPoint.petroleo_mbbl_d) * 100).toFixed(2)) : null;
-  const pctGas = (prevPoint && prevPoint.gas_miles_m3 > 0) ? Number(((diffGas / prevPoint.gas_miles_m3) * 100).toFixed(2)) : null;
-
-  const scaleFactor = totPetMbbl > 0 ? (curPoint.petroleo_mbbl_d / totPetMbbl) : 1;
-  const gasScaleFactor = totGas > 0 ? (curPoint.gas_miles_m3 / totGas) : 1;
-
-  const scaledAreasOil = areasOil.map(x => ({ ...x, petroleo_mbbl_d: Number(((Number(x.petroleo_mbbl_d)||0) * scaleFactor).toFixed(2)), petroleo_m3: Number(((Number(x.petroleo_m3)||0) * scaleFactor).toFixed(2)) }));
-  const scaledAreasGas = areasGas.map(x => ({ ...x, gas_miles_m3: Number(((Number(x.gas_miles_m3)||0) * gasScaleFactor).toFixed(2)) }));
-  const scaledEmpOil = [...empOil.values()].map(x => ({ ...x, petroleo_mbbl_d: Number(((Number(x.petroleo_mbbl_d)||0) * scaleFactor).toFixed(2)) }));
-  const scaledEmpGas = [...empGas.values()].map(x => ({ ...x, gas_miles_m3: Number(((Number(x.gas_miles_m3)||0) * gasScaleFactor).toFixed(2)) }));
-  const scaledPozosOil = pozosOil.map(x => ({ ...x, petroleo_bbl_d: Number(((Number(x.petroleo_bbl_d)||0) * scaleFactor).toFixed(2)) }));
-  const scaledPozosGas = pozosGas.map(x => ({ ...x, gas_miles_m3: Number(((Number(x.gas_miles_m3)||0) * gasScaleFactor).toFixed(2)) }));
-
   return {
-    periodo: { label: activeLabel, anio: selY, mes: selM, dias: 30 },
+    periodo: { label: periodoLabel, dias: 30 },
     resumen_mes: {
-      petroleo_mbbl_d: curPoint.petroleo_mbbl_d,
-      petroleo_m3: Number((curPoint.petroleo_mbbl_d * 30).toFixed(2)),
-      gas_miles_m3: curPoint.gas_miles_m3,
+      petroleo_mbbl_d: totPetMbbl,
+      petroleo_m3: totPetM3,
+      gas_miles_m3: totGas,
       pozos_con_petroleo: totPozos,
       pozos_con_gas: totPozos
     },
-    comparacion_mes_anterior: prevPoint ? {
-      periodo_anterior: prevPoint.periodo,
-      diferencia_mbbl_d: diffPet,
-      diferencia_gas_miles_m3: diffGas,
-      pct_mbbl_d: pctPet,
-      pct_gas: pctGas
-    } : {},
-    serie_12m: serie12m,
-    ranking_areas_oil: scaledAreasOil,
-    ranking_areas_gas: scaledAreasGas,
-    ranking_empresas_oil: scaledEmpOil,
-    ranking_empresas_gas: scaledEmpGas,
-    ranking_pozos_oil: scaledPozosOil,
-    ranking_pozos_gas: scaledPozosGas,
+    comparacion_mes_anterior: {},
+    serie_12m: [],
+    ranking_areas_oil: areasOil,
+    ranking_areas_gas: areasGas,
+    ranking_empresas_oil: [...empOil.values()],
+    ranking_empresas_gas: [...empGas.values()],
+    ranking_pozos_oil: pozosOil,
+    ranking_pozos_gas: pozosGas,
     fuente_serie: fuenteTxt
   };
 }
-
 async function loadEstadisticasData(){
   const seq=++statsSeq;
   const scope=statsScopeKey();
   const cacheKey=`${scope}|${statsMonth||'latest'}`;
+  if(cap4CsvRows.length){
+    const fromCsv = buildStatsFromCap4Csv();
+    if(fromCsv){
+      statsCache[cacheKey] = fromCsv;
+      paintEstadisticas();
+      return;
+    }
+  }
   if(statsCache[cacheKey]){paintEstadisticas();return}
   paintEstadisticas();
   try{
