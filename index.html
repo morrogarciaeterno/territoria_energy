@@ -466,6 +466,7 @@ footer{
           <button type="button" id="btnMainBaseStreet" class="active" onclick="setMainBaseTile('street')">MAPA POLÍTICO</button>
           <button type="button" id="btnMainBaseSat" onclick="setMainBaseTile('sat')">SATELITAL REAL</button>
           <button type="button" id="btnPlotAllDuctos" onclick="togglePlotAllDuctos()">TODOS LOS DUCTOS</button>
+          <button type="button" id="btnToggleViirs" class="active" onclick="toggleMainViirsLayer()">CAPA VIIRS</button>
         </div>
         <div id="map" class="map"></div>
       </div>
@@ -614,6 +615,57 @@ function initMap(){
   rnAreasGroup=L.layerGroup().addTo(groupLayer);
   rnPozosGroup=L.layerGroup().addTo(groupLayer);
   mainHeatGroup=L.layerGroup().addTo(map);
+}
+
+
+async function toggleMainViirsLayer(){
+  initMap();
+  showHeatLayer = !showHeatLayer;
+  const btn = $('btnToggleViirs');
+  if(btn){
+    btn.classList.toggle('active', showHeatLayer);
+    btn.textContent = showHeatLayer ? 'CAPA VIIRS: ON' : 'CAPA VIIRS: OFF';
+  }
+  if(!showHeatLayer){
+    if(mainHeatGroup) mainHeatGroup.clearLayers();
+    if(satHeatGroup) satHeatGroup.clearLayers();
+    return;
+  }
+  const c = lastSatCoords || (map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : null);
+  if(!c) return;
+  const lbl = lastSatLabel || 'Zona activa';
+  const key = `${Number(c.lat).toFixed(4)},${Number(c.lon).toFixed(4)}`;
+  let h = heatCache[key];
+  if(!h){
+    try{
+      const hu = `${API}/api/calor?lat=${encodeURIComponent(c.lat)}&lon=${encodeURIComponent(c.lon)}&radio=25&ventana=7d`;
+      const hr = await fetch(hu, {cache:'no-store'});
+      const hj = await hr.json();
+      if(hr.ok && hj.ok){
+        h = hj;
+        heatCache[key] = h;
+      }
+    }catch(_){}
+  }
+  if(mainHeatGroup){
+    if(h && Array.isArray(h.focos) && h.focos.length){
+      paintHeatOnGroup(mainHeatGroup, h, c.lat, c.lon, lbl, '7d');
+    } else {
+      mainHeatGroup.clearLayers();
+      L.circle([c.lat, c.lon], {
+        radius: 1500,
+        color: '#ff9f1c',
+        weight: 2,
+        opacity: 0.9,
+        dashArray: '5 5',
+        fillColor: '#ff9f1c',
+        fillOpacity: 0.08
+      }).bindTooltip(`CAPA VIIRS ACTIVA · ${esc(lbl)} · Sin focos térmicos detectados en radio cercano`).addTo(mainHeatGroup);
+    }
+  }
+  if(satMiniMap && satHeatGroup && h){
+    paintHeatOnGroup(satHeatGroup, h, c.lat, c.lon, lbl, satHeatMode);
+  }
 }
 
 function heatColorByFrp(frp){
@@ -1338,16 +1390,7 @@ function render(fit){
   initMap();
   if(!map.hasLayer(groupLayer))groupLayer.addTo(map);
   groupLayer.clearLayers();
-  const isNqnAll = ['pozos','locaciones','ductos','plantas','areas'].includes(current);
-  if(isNqnAll){
-    $('count').textContent=raw.length+' ELEMENTOS';
-    if(fit){
-      map.invalidateSize();
-      map.setView([-38.4,-69.1],7);
-    }
-    $('detail').innerHTML='<div class="loading">Mapa limpio listo. Elegí Operadora A y B en el comparador para ubicarlos en el mapa y ver su yacimiento y datos.</div>';
-    return;
-  }
+
   const q=$('search').value.trim().toLowerCase();
   const g=$('group').value;
   const list=raw.filter(f=>{
@@ -1388,7 +1431,7 @@ function render(fit){
     },
     onEachFeature:(f,l)=>{
       const p=props(f);
-      if(current==='plantas'||current==='ductos')l.bindTooltip(esc(titleOf(p)));
+      if(current==='plantas'||current==='ductos'||current==='areas')l.bindTooltip(esc(titleOf(p)));
       attachPointerCursor(l);
       l.on('click',()=>show(f));
     }
@@ -2559,6 +2602,102 @@ function renderCuencaLayer(fit){
     return;
   }
 
+  if(current==='mendozaAreas'){
+    window._mzaAreasListaActual = list;
+    const itemsSorted = list.slice().sort((a,b)=>(Number((b.properties||{}).total_pet_m3)||0)-(Number((a.properties||{}).total_pet_m3)||0));
+    const optsHtml = itemsSorted.map((f,i)=>{
+      const p=f.properties||{};
+      const nom=p.nombre_area||p.area||('Área #'+(i+1));
+      const idxInList=list.indexOf(f);
+      return `<option value="${idxInList}">${esc(nom)} (${formatNum(p.total_pet_m3)} m³ oil · ${formatNum(p.total_gas_m3)} Mm³ gas)</option>`;
+    }).join('');
+    const idxA = (window._mzaCmpIdxA != null && list[window._mzaCmpIdxA]) ? window._mzaCmpIdxA : (itemsSorted.length ? list.indexOf(itemsSorted[0]) : -1);
+    const idxB = (window._mzaCmpIdxB != null && list[window._mzaCmpIdxB]) ? window._mzaCmpIdxB : (itemsSorted.length > 1 ? list.indexOf(itemsSorted[1]) : idxA);
+    const fA = idxA >= 0 ? list[idxA] : null;
+    const fB = idxB >= 0 ? list[idxB] : null;
+    const pA = fA?.properties || {};
+    const pB = fB?.properties || {};
+
+    let cmpBoxHtml = '';
+    if(fA || fB){
+      const petA = Number(pA.total_pet_m3)||0, petB = Number(pB.total_pet_m3)||0;
+      const gasA = Number(pA.total_gas_m3)||0, gasB = Number(pB.total_gas_m3)||0;
+      const pozA = Number(pA.pozos_activos)||0, pozB = Number(pB.pozos_activos)||0;
+      const nomA = pA.nombre_area||'Área A', nomB = pB.nombre_area||'Área B';
+      const maxPet = Math.max(petA, petB, 1);
+      const maxGas = Math.max(gasA, gasB, 1);
+      cmpBoxHtml = `
+        <div class="prod" style="margin-top:10px">
+          <div class="prod-head"><b>COMPARATIVA ÁREA A vs ÁREA B · CUYO</b><span>A (CELESTE) · B (AMARILLO)</span></div>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th>VARIABLE</th>
+                  <th class="col-a">${esc(nomA)}</th>
+                  <th class="col-b">${esc(nomB)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="col-field">Operador</td><td class="col-a">${esc(pA.operador||'Sin dato')}</td><td class="col-b">${esc(pB.operador||'Sin dato')}</td></tr>
+                <tr><td class="col-field">Petróleo (m³)</td><td class="col-a">${formatNum(petA)} m³</td><td class="col-b">${formatNum(petB)} m³</td></tr>
+                <tr><td class="col-field">Gas (miles m³)</td><td class="col-a">${formatNum(gasA)}</td><td class="col-b">${formatNum(gasB)}</td></tr>
+                <tr><td class="col-field">Pozos activos</td><td class="col-a">${formatNum(pozA)}</td><td class="col-b">${formatNum(pozB)}</td></tr>
+                <tr><td class="col-field">Brecha Oil |A - B|</td><td colspan="2" style="color:var(--txt)">${formatNum(Math.abs(petA - petB))} m³</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:10px">
+            <div class="bar-item">
+              <div class="bar-top"><b>Oil A: ${esc(nomA)}</b><span>${formatNum(petA)} m³</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,(petA/maxPet)*100).toFixed(1)}%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-top"><b>Oil B: ${esc(nomB)}</b><span>${formatNum(petB)} m³</span></div>
+              <div class="bar-track"><div class="bar-fill a" style="width:${Math.max(2,(petB/maxPet)*100).toFixed(1)}%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-top"><b>Gas A: ${esc(nomA)}</b><span>${formatNum(gasA)} Mm³</span></div>
+              <div class="bar-track"><div class="bar-fill g" style="width:${Math.max(2,(gasA/maxGas)*100).toFixed(1)}%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-top"><b>Gas B: ${esc(nomB)}</b><span>${formatNum(gasB)} Mm³</span></div>
+              <div class="bar-track"><div class="bar-fill a" style="width:${Math.max(2,(gasB/maxGas)*100).toFixed(1)}%"></div></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    $('detail').innerHTML=head+`
+      <div class="banner"><b>ÁREAS PRODUCTIVAS · CUENCA CUYANA (MENDOZA)</b><small>${list.length} ÁREAS · ${geoItems.length} CON GEOMETRÍA EN MAPA</small></div>
+      <div class="stats-panel" style="margin-bottom:10px">
+        <div class="stat-title"><b>COMPARAR Y DIBUJAR DOS ÁREAS EN EL MAPA</b><span>CUYO</span></div>
+        <div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
+          <div>
+            <div style="font-size:9px;color:var(--c);font-weight:700;margin-bottom:4px">ÁREA A (CELESTE)</div>
+            <select id="mzaCmpSelA" onchange="window._mzaCmpIdxA=Number(this.value);renderCuencaLayer(false);dibujarDosAreasMendozaEnMapa()">
+              ${optsHtml.replace(`value="${idxA}"`, `value="${idxA}" selected`)}
+            </select>
+          </div>
+          <div>
+            <div style="font-size:9px;color:var(--a);font-weight:700;margin-bottom:4px">ÁREA B (AMARILLO)</div>
+            <select id="mzaCmpSelB" onchange="window._mzaCmpIdxB=Number(this.value);renderCuencaLayer(false);dibujarDosAreasMendozaEnMapa()">
+              ${optsHtml.replace(`value="${idxB}"`, `value="${idxB}" selected`)}
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px;color:var(--c);border-color:var(--c)" onclick="dibujarDosAreasMendozaEnMapa()">DIBUJAR A Y B EN MAPA</button>
+          <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px" onclick="if(window._mzaCmpLayer)window._mzaCmpLayer.clearLayers()">LIMPIAR RESALTADO</button>
+        </div>
+      </div>
+      ${cmpBoxHtml}
+    `;
+    if(fA || fB) dibujarDosAreasMendozaEnMapa();
+    return;
+  }
+
   const extraLeg=current==='mendozaPozos'
     ?`<div class="legend-bar"><span><i class="dot-lg" style="background:#24d6d0"></i>Activo / Otro</span><span><i class="dot-lg" style="background:#f4b544"></i>Reserva</span><span><i class="dot-lg" style="background:#ff5e68"></i>Abandonado</span></div>`
     :'';
@@ -2640,6 +2779,44 @@ async function showCuencaFeature(f){
   await Promise.all([loadCuyanaNativeContext(),loadSatelitePanel(coords)]);
 }
 
+
+function dibujarDosAreasMendozaEnMapa(){
+  const list = window._mzaAreasListaActual || raw || [];
+  const idxA = (window._mzaCmpIdxA != null && list[window._mzaCmpIdxA]) ? window._mzaCmpIdxA : 0;
+  const idxB = (window._mzaCmpIdxB != null && list[window._mzaCmpIdxB]) ? window._mzaCmpIdxB : (list.length > 1 ? 1 : 0);
+  const fA = list[idxA];
+  const fB = list[idxB];
+  initMap();
+  if(!window._mzaCmpLayer) window._mzaCmpLayer = L.layerGroup().addTo(map);
+  window._mzaCmpLayer.clearLayers();
+  const boundsList = [];
+
+  const pintarArea = (feat, colHex, tag) => {
+    if(!feat || !feat.geometry) return;
+    const p = feat.properties || {};
+    const nom = p.nombre_area || p.area || ('Área ' + tag);
+    const layer = L.geoJSON(feat, {
+      style: { color: colHex, weight: 3.5, opacity: 0.98, fillColor: colHex, fillOpacity: 0.28 }
+    })
+    .bindTooltip(`${tag}: ${esc(nom)} (${formatNum(p.total_pet_m3)} m³ oil · ${formatNum(p.total_gas_m3)} Mm³ gas)`)
+    .on('click', () => showMendozaProductionArea(p, extractLatLon(feat.geometry, p)))
+    .addTo(window._mzaCmpLayer);
+    if(layer.getBounds && layer.getBounds().isValid()){
+      boundsList.push(layer.getBounds().getSouthWest());
+      boundsList.push(layer.getBounds().getNorthEast());
+    }
+  };
+
+  pintarArea(fA, '#24d6d0', 'A');
+  pintarArea(fB, '#f4b544', 'B');
+
+  if(boundsList.length >= 2){
+    const b = L.latLngBounds(boundsList);
+    map.invalidateSize();
+    map.fitBounds(b, { padding: [35, 35], maxZoom: 12 });
+  }
+}
+
 function showMendozaProductionArea(p,coords=null){
   const isRn=current==='rnAreas'||current==='rnAmbos'||String(p.provincia||'').toUpperCase().includes('RIO NEGRO');
   const tabs=isRn?rnSubtabs(current==='rnAmbos'?'ambos':'areas'):mzaSubtabs('areas');
@@ -2718,14 +2895,19 @@ function parseWktPoint(shapeStr) {
 
 function parseWktMultiPolygon(shapeStr) {
   if (!shapeStr || typeof shapeStr !== "string") return null;
-  const m = shapeStr.match(/MULTIPOLYGON\s*\(\(\((.+)\)\)\)/i);
+  const m = shapeStr.match(/(?:MULTI)?POLYGON\s*\(\(+(.+?)\)\)+/i);
   if (!m) return null;
-  const coords = m[1].split(",").map(par => {
-    const [x, y] = par.trim().split(/\s+/).map(Number);
-    return (Number.isFinite(x) && Number.isFinite(y)) ? [x, y] : null;
+  const parseRing = ringStr => ringStr.split(",").map(par => {
+    const nums = par.trim().split(/\s+/).map(Number).filter(Number.isFinite);
+    if (nums.length < 2) return null;
+    const c1 = nums[0], c2 = nums[1];
+    if (Math.abs(c2) <= 90 && Math.abs(c1) <= 180) return [c1, c2];
+    const gk = gaussKrugerToLatLon(c1, c2) || gaussKrugerToLatLon(c2, c1);
+    return gk ? [gk.lon, gk.lat] : null;
   }).filter(Boolean);
-  if (coords.length < 3) return null;
-  return { type: "Polygon", coordinates: [coords] };
+  const rings = m[1].split(/\)\s*,\s*\(/).map(parseRing).filter(r => r.length >= 3);
+  if (!rings.length) return null;
+  return { type: "Polygon", coordinates: rings };
 }
 
 function registrosToFeatures(registros) {
@@ -2836,81 +3018,155 @@ function obtenerYacimientoOArea(r){
   return String(r.YACIMIENTO || r.FIELD_NAME || r.AREA || r.AREA_LEGAL || r.CONCESION || "").trim();
 }
 
+function esCapaAreasActiva() {
+  const capaVal = $("localCmpCapa") ? $("localCmpCapa").value : "";
+  return capaVal === "nqn_areas.json" || current === "areas";
+}
+
+function obtenerGeometriaRegistroLocal(reg) {
+  if (!reg || typeof reg !== "object") return null;
+  const gWkt = parseWktPoint(reg.Shape || "") || parseWktMultiPolygon(reg.Shape || "");
+  if (gWkt) return gWkt;
+  const nom = String(reg.NOMBRE || reg.AREA || reg.AREA_LEGAL || reg.WELL_NAME || reg.INSTALACIO || "").trim().toUpperCase();
+  if (nom && Array.isArray(raw)) {
+    const match = raw.find(f => {
+      const fp = f?.properties || {};
+      const fNom = String(fp.NOMBRE || fp.AREA || fp.AREA_LEGAL || fp.WELL_NAME || fp.INSTALACIO || "").trim().toUpperCase();
+      return fNom && fNom === nom && f.geometry;
+    });
+    if (match && match.geometry) return match.geometry;
+  }
+  return null;
+}
+
+function obtenerCentroideGeometria(geom, propsObj) {
+  const pt = extractLatLon(geom, propsObj);
+  if (pt) return pt;
+  if (geom && geom.coordinates) {
+    const pts = [];
+    v9CollectPositions(geom.coordinates, pts);
+    if (pts.length) {
+      const sLat = pts.reduce((a, b) => a + b.lat, 0) / pts.length;
+      const sLon = pts.reduce((a, b) => a + b.lon, 0) / pts.length;
+      if (Number.isFinite(sLat) && Number.isFinite(sLon)) return { lat: sLat, lon: sLon };
+    }
+  }
+  return null;
+}
+
 function marcarDosEnMapa(a, b) {
   if (!esModuloNeuquenConComparador()) return;
   initMap();
   setStatsLayout(false);
   if ($("modal")) $("modal").classList.add("open");
-  if (typeof installationContextLayer !== 'undefined' && installationContextLayer)installationContextLayer.clearLayers();
+  if (typeof installationContextLayer !== 'undefined' && installationContextLayer) installationContextLayer.clearLayers();
   if (!window._cmpMarkersLayer) {
     window._cmpMarkersLayer = L.layerGroup().addTo(map);
   }
   window._cmpMarkersLayer.clearLayers();
   const bounds = [];
 
-  // Marcar únicamente los 2 elementos comparados: A (celeste) y B (amarillo)
-  const ptA = a ? extractLatLon(parseWktPoint(a?.Shape || ""), a) : null;
-  if (ptA) {
-    const nomA = a.WELL_NAME || a.NOMBRE || a.INSTALACIO || "Elemento A";
-    const yacA = obtenerYacimientoOArea(a);
-    L.circleMarker([ptA.lat, ptA.lon], {
-      radius: 10, color: "#ffffff", weight: 2.5, fillColor: "#24d6d0", fillOpacity: 1
-    })
-    .bindTooltip("A: " + esc(nomA) + (yacA ? " · Yac/Área: " + esc(yacA) : ""))
-    .on("click", () => show({ type: "Feature", geometry: { type: "Point", coordinates: [ptA.lon, ptA.lat] }, properties: a }))
-    .addTo(window._cmpMarkersLayer);
-    bounds.push([ptA.lat, ptA.lon]);
-  }
+  const pintarElemento = (reg, tag, colorHex, strokeDark) => {
+    if (!reg) return;
+    const geom = obtenerGeometriaRegistroLocal(reg);
+    const nom = reg.NOMBRE || reg.AREA || reg.AREA_LEGAL || reg.WELL_NAME || reg.INSTALACIO || ("Elemento " + tag);
+    const yac = obtenerYacimientoOArea(reg);
+    const tip = `${tag}: ${esc(nom)}${yac ? " · Yac/Área: " + esc(yac) : ""}`;
+    const featObj = { type: "Feature", geometry: geom, properties: reg };
 
-  const ptB = b ? extractLatLon(parseWktPoint(b?.Shape || ""), b) : null;
-  if (ptB) {
-    const nomB = b.WELL_NAME || b.NOMBRE || b.INSTALACIO || "Elemento B";
-    const yacB = obtenerYacimientoOArea(b);
-    L.circleMarker([ptB.lat, ptB.lon], {
-      radius: 10, color: "#071018", weight: 2.5, fillColor: "#f4b544", fillOpacity: 1
-    })
-    .bindTooltip("B: " + esc(nomB) + (yacB ? " · Yac/Área: " + esc(yacB) : ""))
-    .on("click", () => show({ type: "Feature", geometry: { type: "Point", coordinates: [ptB.lon, ptB.lat] }, properties: b }))
-    .addTo(window._cmpMarkersLayer);
-    bounds.push([ptB.lat, ptB.lon]);
-  }
+    if (geom && (geom.type === "Polygon" || geom.type === "MultiPolygon")) {
+      const polyLayer = L.geoJSON(featObj, {
+        style: {
+          color: colorHex,
+          weight: 3,
+          opacity: 0.95,
+          fillColor: colorHex,
+          fillOpacity: 0.24
+        }
+      })
+      .bindTooltip(tip)
+      .on("click", () => show(featObj))
+      .addTo(window._cmpMarkersLayer);
+      if (polyLayer.getBounds().isValid()) {
+        bounds.push([polyLayer.getBounds().getSouthWest().lat, polyLayer.getBounds().getSouthWest().lng]);
+        bounds.push([polyLayer.getBounds().getNorthEast().lat, polyLayer.getBounds().getNorthEast().lng]);
+      }
+    }
+
+    const pt = obtenerCentroideGeometria(geom, reg);
+    if (pt) {
+      L.circleMarker([pt.lat, pt.lon], {
+        radius: 9,
+        color: strokeDark ? "#071018" : "#ffffff",
+        weight: 2.2,
+        fillColor: colorHex,
+        fillOpacity: 1
+      })
+      .bindTooltip(tip)
+      .on("click", () => show({ type: "Feature", geometry: { type: "Point", coordinates: [pt.lon, pt.lat] }, properties: reg }))
+      .addTo(window._cmpMarkersLayer);
+      bounds.push([pt.lat, pt.lon]);
+    }
+  };
+
+  pintarElemento(a, "A", "#24d6d0", false);
+  pintarElemento(b, "B", "#f4b544", true);
 
   setTimeout(() => {
     map.invalidateSize();
-    if (bounds.length === 2) map.fitBounds(bounds, { padding: [55, 55], maxZoom: 14 });
-    else if (bounds.length === 1) map.setView(bounds[0], 14);
+    if (bounds.length >= 2) {
+      const allLat = bounds.map(x => x[0]);
+      const allLon = bounds.map(x => x[1]);
+      const bBox = L.latLngBounds(
+        [Math.min(...allLat), Math.min(...allLon)],
+        [Math.max(...allLat), Math.max(...allLon)]
+      );
+      if (bBox.isValid()) map.fitBounds(bBox, { padding: [45, 45], maxZoom: 13 });
+    } else if (bounds.length === 1) {
+      map.setView(bounds[0], 12);
+    }
   }, 80);
 }
 
 function llenarPozosDeOperadora(selectPozoEl, registros, opKey) {
   if (!selectPozoEl) return;
-  if (!opKey) {
+  const esAreas = esCapaAreasActiva();
+
+  if (!opKey && !esAreas) {
     selectPozoEl.innerHTML = '<option value="">Elegí operadora primero…</option>';
     selectPozoEl.value = "";
     return;
   }
 
-  const pozosOp = registros
+  const candidatos = registros
     .map((r, idx) => ({ r, idx }))
-    .filter(({ r }) => normOp(obtenerOperadorRegistroLocal(r)) === opKey)
+    .filter(({ r }) => {
+      if (!opKey && esAreas) return true;
+      return normOp(obtenerOperadorRegistroLocal(r)) === opKey;
+    })
     .slice(0, 3000);
 
-  if (!pozosOp.length) {
-    selectPozoEl.innerHTML = '<option value="">Sin pozos en esta operadora</option>';
+  if (!candidatos.length) {
+    selectPozoEl.innerHTML = esAreas
+      ? '<option value="">Sin áreas disponibles</option>'
+      : '<option value="">Sin pozos en esta operadora</option>';
     selectPozoEl.value = "";
     return;
   }
 
-  selectPozoEl.innerHTML = pozosOp.map(({ r, idx }) => {
-    const nombre = r.WELL_NAME || r.NOMBRE || r.INSTALACIO || r.AREA_LEGAL || r.AREA || r.UWI_NQN || r.FID || ("#" + (idx + 1));
+  selectPozoEl.innerHTML = candidatos.map(({ r, idx }) => {
+    const nombre = esAreas
+      ? (r.NOMBRE || r.AREA || r.AREA_LEGAL || r.BLOQUE || r.FID || ("Área #" + (idx + 1)))
+      : (r.WELL_NAME || r.NOMBRE || r.INSTALACIO || r.AREA_LEGAL || r.AREA || r.UWI_NQN || r.FID || ("#" + (idx + 1)));
+    const opLabel = obtenerOperadorRegistroLocal(r);
     const yac = obtenerYacimientoOArea(r);
-    const label = yac ? `${nombre} · Yac/Área: ${yac}` : String(nombre);
+    const extras = [yac ? `Área/Yac: ${yac}` : "", (!opKey && opLabel) ? `Op: ${opLabel}` : ""].filter(Boolean).join(" · ");
+    const label = extras ? `${nombre} (${extras})` : String(nombre);
     return `<option value="${idx}">${esc(label)}</option>`;
   }).join("");
   selectPozoEl.selectedIndex = 0;
-  selectPozoEl.value = String(pozosOp[0].idx);
+  selectPozoEl.value = String(candidatos[0].idx);
 }
-
 
 function haversineKm(lat1, lon1, lat2, lon2){
   const R = 6371.0088;
@@ -3121,8 +3377,15 @@ async function cargarComparadorLocalNqn() {
     if (opASel) { opASel.innerHTML = opHtml; opASel.value = ""; }
     if (opBSel) { opBSel.innerHTML = opHtml; opBSel.value = ""; }
 
+    const lblA = $("lblCmpItemsA"), lblB = $("lblCmpItemsB");
+    if (lblA) lblA.textContent = esCapaAreasActiva() ? "2. ÁREAS (A)" : "2. POZOS DE OPERADORA A";
+    if (lblB) lblB.textContent = esCapaAreasActiva() ? "4. ÁREAS (B)" : "4. POZOS DE OPERADORA B";
     llenarPozosDeOperadora($("localCmpA"), registros, "");
     llenarPozosDeOperadora($("localCmpB"), registros, "");
+    if (esCapaAreasActiva() && registros.length >= 2) {
+      if ($("localCmpA")) $("localCmpA").value = "0";
+      if ($("localCmpB")) $("localCmpB").value = "1";
+    }
     renderizarComparacionLocalNqn();
   } catch (err) {
     out.innerHTML = `<div class="loading err">Sin conexión a http://localhost:8085 (${esc(err.message)}). Verificá que servir_cortes.ps1 esté abierto.</div>`;
@@ -3241,7 +3504,7 @@ function renderizarComparacionLocalNqn() {
           </select>
         </div>
         <div>
-          <div style="font-size:9px;color:var(--a);font-weight:700;margin-bottom:4px">2. POZOS DE OPERADORA A</div>
+          <div id="lblCmpItemsA" style="font-size:9px;color:var(--a);font-weight:700;margin-bottom:4px">2. POZOS DE OPERADORA A</div>
           <select id="localCmpA" onchange="renderizarComparacionLocalNqn()"></select>
         </div>
       </div>
@@ -3253,7 +3516,7 @@ function renderizarComparacionLocalNqn() {
           </select>
         </div>
         <div>
-          <div style="font-size:9px;color:var(--a);font-weight:700;margin-bottom:4px">4. POZOS DE OPERADORA B</div>
+          <div id="lblCmpItemsB" style="font-size:9px;color:var(--a);font-weight:700;margin-bottom:4px">4. POZOS DE OPERADORA B</div>
           <select id="localCmpB" onchange="renderizarComparacionLocalNqn()"></select>
         </div>
       </div>
