@@ -2507,9 +2507,40 @@ function renderCuencaLayer(fit){
   const head=mzaSubtabs(current==='mendozaPozos'?'pozos':current==='mendozaDuctos'?'ductos':current==='mendozaPlantas'?'plantas':'areas');
 
   if(current==='mendozaDuctos'){
+    window._ultimosDuctosMzaFeatures = list;
     const nGas=list.filter(f=>/GAS/.test(String(((f.properties||{}).FLUIDO||(f.properties||{}).fluido||(f.properties||{}).TIPO||(f.properties||{}).tipo||(f.properties||{}).CAPA||'')).toUpperCase())).length;
     const nOther=list.length-nGas;
-    $('detail').innerHTML=head+`<div class="legend-bar"><span><i class="dot-lg" style="background:#f4b544"></i>Gas (${nGas})</span><span><i class="dot-lg" style="background:#24d6d0"></i>Oil / Otros (${nOther})</span><span>Total: ${list.length}</span></div><div class="banner"><b>DUCTOS DE MENDOZA</b><small>${list.length} ELEMENTOS VISIBLES</small></div><div class="loading">Buscá y seleccioná un ducto en el mapa para ver sus datos y la producción de la cuenca.</div>`;
+    const res = agruparOleoductosPorOperadora(list);
+    const filasHtml = res.grupos.map((g, idx) => {
+      const pct = res.totalKm > 0 ? Math.min(100, (g.km / res.totalKm) * 100) : 0;
+      const opNom = g.operadora || 'SIN OPERADORA INFORMADA';
+      const safeKey = esc(g.key).replace(/'/g, "\\'");
+      return `
+        <div class="bar-item" style="margin-bottom:10px;cursor:pointer;padding:4px;border-radius:4px" title="Tocá para dibujar en el mapa los ductos de ${esc(opNom)}" onclick="dibujarOleoductosMzaDeOperadora('${safeKey}')">
+          <div class="bar-top">
+            <b>${idx + 1}. ${esc(opNom)}</b>
+            <span style="color:var(--c)">${formatNum(g.km)} km · ${g.tramos} tramos</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+        </div>
+      `;
+    }).join('');
+    $('detail').innerHTML=head+`
+      <div class="legend-bar">
+        <span><i class="dot-lg" style="background:#f4b544"></i>Gas (${nGas})</span>
+        <span><i class="dot-lg" style="background:#24d6d0"></i>Oil / Otros (${nOther})</span>
+        <span>${formatNum(res.totalKm)} km totales</span>
+      </div>
+      <div class="banner" style="margin-bottom:10px">
+        <b>OLEODUCTOS Y DUCTOS POR OPERADORA · MENDOZA</b>
+        <small>TOTAL: ${formatNum(res.totalKm)} KM · ${res.totalTramos} TRAMOS · ${res.grupos.length} OPERADORAS</small>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px;color:var(--c);border-color:var(--c)" onclick="renderCuencaLayer(true)">DIBUJAR TODOS EN MAPA</button>
+        <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px" onclick="if(groupLayer)groupLayer.clearLayers()">OCULTAR TRAZAS</button>
+      </div>
+      <div class="stats-panel">${filasHtml || '<div class="loading">Sin ductos cargados.</div>'}</div>
+    `;
     return;
   }
 
@@ -2592,12 +2623,14 @@ async function showCuencaFeature(f){
   const tipo=p.tipo||p.TIPO||p.FLUIDO||p.fluido||'Ducto';
   const diam=p.diametro||p.DIAMETRO||'—';
   const tramoTipo=p.tipo_tramo||p.TENDIDO||'';
+  const kmTramo=calcularKmFeatureDucto(f);
   const entries=Object.entries(p).filter(([k,v])=>!k.startsWith('_')&&v!==null&&v!==''&&String(v).trim()!=='');
   $('detail').innerHTML=mzaSubtabs('ductos')+`
-    <div class="banner"><b>${esc(t)}</b><small>${esc((p.CAPA||'DUCTOS')+' · CUENCA CUYANA')}</small></div>
+    <div style="margin-bottom:8px"><button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px" onclick="renderCuencaLayer(false)">← VOLVER AL RANKING POR OPERADORA (KM)</button></div>
+    <div class="banner"><b>${esc(t)}</b><small>${esc((p.CAPA||'DUCTOS')+' · CUENCA CUYANA')} · ${formatNum(kmTramo)} KM</small></div>
     <div class="metrics" style="margin-bottom:10px">
       <div class="metric"><span>INFORMANTE</span><strong title="${esc(op)}">${esc(op)}</strong></div>
-      <div class="metric"><span>TIPO / FLUIDO</span><strong class="c" title="${esc(tipo)}">${esc(tipo)}</strong></div>
+      <div class="metric"><span>LONGITUD TRAMO</span><strong class="c">${formatNum(kmTramo)} km</strong><small>${esc(tipo)}</small></div>
       <div class="metric"><span>DIÁMETRO</span><strong class="a">${esc(diam)}</strong><small>${esc(tramoTipo||'Sin tipo tramo')}</small></div>
     </div>
     ${satBlockHtml(coords,t)}
@@ -2968,6 +3001,39 @@ function dibujarOleoductosDeOperadora(opKey){
     }
   }).addTo(ductosAllLayer);
 
+  if(gjOp.getBounds().isValid()){
+    map.invalidateSize();
+    map.fitBounds(gjOp.getBounds(),{padding:[30,30],maxZoom:12});
+  }
+}
+
+
+function dibujarOleoductosMzaDeOperadora(opKey){
+  initMap();
+  if(!map.hasLayer(groupLayer)) groupLayer.addTo(map);
+  groupLayer.clearLayers();
+  const features = window._ultimosDuctosMzaFeatures || raw || [];
+  const res = agruparOleoductosPorOperadora(features);
+  const grupo = res.grupos.find(g => g.key === opKey);
+  if(!grupo || !grupo.items.length) return;
+  const featsOp = grupo.items.map(x => x.f);
+  const mzaCanvas = L.canvas({padding:0.5});
+  const gjOp = L.geoJSON({type:'FeatureCollection',features:featsOp},{
+    renderer:mzaCanvas,
+    style:f=>{
+      const p=f.properties||{};
+      const gas=/GAS/.test(String(p.FLUIDO||p.fluido||p.TIPO||p.tipo||p.CAPA||'').toUpperCase());
+      return{color:gas?'#f4b544':'#24d6d0',weight:3.2,opacity:0.95};
+    },
+    onEachFeature:(f,l)=>{
+      const p=f.properties||{};
+      const nom=p.nombre_tramo||p.ducto||p.NOMBRE||p.nombre||p.ID_DUCTO||'Ducto Mendoza';
+      const km=calcularKmFeatureDucto(f);
+      l.bindTooltip(`${esc(nom)} · ${esc(grupo.operadora)} (${formatNum(km)} km)`);
+      attachPointerCursor(l);
+      l.on('click',()=>showCuencaFeature(f));
+    }
+  }).addTo(groupLayer);
   if(gjOp.getBounds().isValid()){
     map.invalidateSize();
     map.fitBounds(gjOp.getBounds(),{padding:[30,30],maxZoom:12});
