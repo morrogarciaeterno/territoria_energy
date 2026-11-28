@@ -609,7 +609,21 @@ function setMainBaseTile(mode){
 }
 function initMap(){
   if(map)return;
-  map=L.map('map',{preferCanvas:true,maxZoom:19}).setView([-38.4,-69.1],7);
+  map=L.map('map',{maxZoom:19}).setView([-38.4,-69.1],7);
+  map.on('click', ev => {
+    const items = window._currentRenderItems || [];
+    if(!items.length || !ev || !ev.latlng) return;
+    const clickPt = map.latLngToLayerPoint(ev.latlng);
+    let best = null, bestDist = 36;
+    for(const f of items){
+      const c = extractLatLon(f.geometry, f.properties || {});
+      if(!c) continue;
+      const pPt = map.latLngToLayerPoint([c.lat, c.lon]);
+      const d = clickPt.distanceTo(pPt);
+      if(d <= bestDist){ bestDist = d; best = f; }
+    }
+    if(best) show(best);
+  });
   setMainBaseTile('street');
   groupLayer=L.layerGroup().addTo(map);
   rnAreasGroup=L.layerGroup().addTo(groupLayer);
@@ -1412,20 +1426,21 @@ function render(fit){
   const instList = current==='plantas'&&plantasFilter==='med'?[]:allInst;
   const medList = current==='plantas'&&plantasFilter==='inst'?[]:allMed;
 
-  const instRenderer=L.canvas({padding:0.5});
-  const medRenderer=L.canvas({padding:0.5});
+  window._currentRenderItems = [...instList, ...medList];
+  const instRenderer=L.svg({padding:0.5});
+  const medRenderer=L.svg({padding:0.5});
 
   const makeGeo=(items,forceMed,renderer)=>L.geoJSON({type:'FeatureCollection',features:items},{
     renderer,
     style:f=>{
       const p=props(f),gas=/GAS/.test(String(p.FLUIDO||p.TIPO||'').toUpperCase());
-      return{color:gas?'#f4b544':'#24d6d0',weight:current==='ductos'?3:2,fillColor:'#24d6d0',fillOpacity:.15};
+      return{interactive:true,color:gas?'#f4b544':'#24d6d0',weight:current==='ductos'?3:2,fillColor:'#24d6d0',fillOpacity:.15};
     },
     pointToLayer:(f,ll)=>{
       const med=current==='plantas'&&forceMed;
       return L.circleMarker(ll,{
-        interactive:true,renderer,radius:med?6:5,
-        color:med?'#071018':'#ffffff',weight:med?1.5:1,
+        interactive:true,bubblingMouseEvents:true,renderer,radius:med?7:6,
+        color:med?'#071018':'#ffffff',weight:med?1.5:1.2,
         fillColor:med?'#ff9f1c':'#24d6d0',fillOpacity:1
       });
     },
@@ -1433,7 +1448,10 @@ function render(fit){
       const p=props(f);
       if(current==='plantas'||current==='ductos'||current==='areas')l.bindTooltip(esc(titleOf(p)));
       attachPointerCursor(l);
-      l.on('click',()=>show(f));
+      l.on('click', e => {
+        if(e && L.DomEvent) L.DomEvent.stopPropagation(e);
+        show(f);
+      });
     }
   });
 
@@ -3027,11 +3045,11 @@ function obtenerGeometriaRegistroLocal(reg) {
   if (!reg || typeof reg !== "object") return null;
   const gWkt = parseWktPoint(reg.Shape || "") || parseWktMultiPolygon(reg.Shape || "");
   if (gWkt) return gWkt;
-  const nom = String(reg.NOMBRE || reg.AREA || reg.AREA_LEGAL || reg.WELL_NAME || reg.INSTALACIO || "").trim().toUpperCase();
+  const nom = String(reg.UWI_NQN || reg.WELL_NAME || reg.WELL_S_NAME || reg.SIGLA || reg.ID_NQN || reg.NOMBRE || reg.INSTALACIO || reg.AREA || reg.AREA_LEGAL || "").trim().toUpperCase();
   if (nom && Array.isArray(raw)) {
     const match = raw.find(f => {
       const fp = f?.properties || {};
-      const fNom = String(fp.NOMBRE || fp.AREA || fp.AREA_LEGAL || fp.WELL_NAME || fp.INSTALACIO || "").trim().toUpperCase();
+      const fNom = String(fp.UWI_NQN || fp.WELL_NAME || fp.WELL_S_NAME || fp.SIGLA || fp.ID_NQN || fp.NOMBRE || fp.INSTALACIO || fp.AREA || fp.AREA_LEGAL || "").trim().toUpperCase();
       return fNom && fNom === nom && f.geometry;
     });
     if (match && match.geometry) return match.geometry;
@@ -3069,7 +3087,7 @@ function marcarDosEnMapa(a, b) {
   const pintarElemento = (reg, tag, colorHex, strokeDark) => {
     if (!reg) return;
     const geom = obtenerGeometriaRegistroLocal(reg);
-    const nom = reg.NOMBRE || reg.AREA || reg.AREA_LEGAL || reg.WELL_NAME || reg.INSTALACIO || ("Elemento " + tag);
+    const nom = (current === 'pozos' ? (reg.WELL_NAME || reg.WELL_S_NAME || reg.UWI_NQN || reg.SIGLA || reg.ID_NQN) : null) || reg.NOMBRE || reg.INSTALACIO || reg.AREA || reg.AREA_LEGAL || ("Elemento " + tag);
     const yac = obtenerYacimientoOArea(reg);
     const tip = `${tag}: ${esc(nom)}${yac ? " · Yac/Área: " + esc(yac) : ""}`;
     const featObj = { type: "Feature", geometry: geom, properties: reg };
@@ -3404,6 +3422,19 @@ function alCambiarOperadoraB() {
   renderizarComparacionLocalNqn();
 }
 
+
+function limpiarResultadosLocalNqn() {
+  if ($("localCmpOpA")) $("localCmpOpA").value = "";
+  if ($("localCmpOpB")) $("localCmpOpB").value = "";
+  if ($("localCmpA")) { $("localCmpA").innerHTML = '<option value="">Elegí operadora primero…</option>'; $("localCmpA").value = ""; }
+  if ($("localCmpB")) { $("localCmpB").innerHTML = '<option value="">Elegí operadora primero…</option>'; $("localCmpB").value = ""; }
+  window._soloDiferenciasCmp = false;
+  if (window._cmpMarkersLayer) window._cmpMarkersLayer.clearLayers();
+  if (typeof ductosAllLayer !== "undefined" && ductosAllLayer) ductosAllLayer.clearLayers();
+  const out = $("localCmpResultado");
+  if (out) out.innerHTML = '<div class="loading">Resultados limpiados. Elegí Operadora A y B para comparar.</div>';
+}
+
 function renderizarComparacionLocalNqn() {
   const selA = $("localCmpA");
   const selB = $("localCmpB");
@@ -3450,6 +3481,9 @@ function renderizarComparacionLocalNqn() {
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9.5px" onclick="toggleSoloDiferenciasCmp()">
           ${window._soloDiferenciasCmp ? "VER TODOS CON DATO" : "VER SOLO DIFERENCIAS"}
+        </button>
+        <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9.5px;border-color:var(--a);color:var(--a)" onclick="limpiarResultadosLocalNqn()">
+          LIMPIAR RESULTADOS
         </button>
       </div>
     </div>
@@ -3527,6 +3561,376 @@ function renderizarComparacionLocalNqn() {
   if (side) side.appendChild(box);
   sincronizarVisibilidadComparadorCuenca();
 })();
+
+
+// === V28 · OLEODUCTOS NEUQUEN · COMPARADOR FIJO Y MAPA POR OPERADORA ===
+window._ductCmpLayer=null;
+function nombreDuctoV28(f,idx){const p=f?.properties||{};return String(p.NOMBRE||p.nombre||p.nombre_tramo||p.ducto||p.TRAMO||p.ID_DUCTO||('Ducto '+(idx+1))).trim();}
+function configurarComparadorDuctosV28(){
+  if(current!=='ductos')return;
+  const capa=$('localCmpCapa');
+  if(capa){capa.value='__OLEODUCTOS_NQN__';capa.style.display='none';}
+  const card=$('localCortesCard');
+  if(card){const cb=card.querySelector('.cb');if(cb){let ttl=cb.querySelector('.ductos-v28-title');if(!ttl){ttl=document.createElement('div');ttl.className='ductos-v28-title banner';ttl.innerHTML='<b>DUCTOS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ OPERADORAS Y TRAZAS PARA DIBUJAR EN EL MAPA</small>';cb.insertBefore(ttl,cb.firstChild);}}}
+  const la=$('lblCmpItemsA'),lb=$('lblCmpItemsB');
+  if(la)la.textContent='2. DUCTO / LÍNEA A';
+  if(lb)lb.textContent='4. DUCTO / LÍNEA B';
+  cargarComparadorLocalNqn();
+}
+function llenarDuctosOperadoraV28(sel,opKey){
+  if(!sel)return;
+  const feats=window._ultimosDuctosFeatures||[];
+  const items=feats.map((f,idx)=>({f,idx})).filter(x=>normOp(operatorOf(x.f.properties||{}))===opKey);
+  sel.innerHTML=items.length?'<option value="">Todos los ductos de la operadora</option>'+items.map(x=>`<option value="${x.idx}">${esc(nombreDuctoV28(x.f,x.idx))} · ${formatNum(calcularKmFeatureDucto(x.f))} km</option>`).join(''):'<option value="">Sin ductos en esta operadora</option>';
+}
+function dibujarComparacionDuctosV28(){
+  if(current!=='ductos')return;
+  initMap();
+  if(groupLayer)groupLayer.clearLayers();
+  if(ductosAllLayer)ductosAllLayer.clearLayers();
+  if(!window._ductCmpLayer)window._ductCmpLayer=L.layerGroup().addTo(map);
+  window._ductCmpLayer.clearLayers();
+  const feats=window._ultimosDuctosFeatures||[];
+  const opA=$('localCmpOpA')?.value||'',opB=$('localCmpOpB')?.value||'';
+  const idxA=$('localCmpA')?.value??'',idxB=$('localCmpB')?.value??'';
+  const bounds=[];
+  const paint=(opKey,idxVal,color,tag)=>{
+    if(!opKey)return;
+    let list=feats.filter(f=>normOp(operatorOf(f.properties||{}))===opKey);
+    if(idxVal!=='')list=feats[Number(idxVal)]?[feats[Number(idxVal)]]:[];
+    const gj=L.geoJSON({type:'FeatureCollection',features:list},{style:{color,weight:idxVal!==''?5:3,opacity:.96},onEachFeature:(f,l)=>{const nm=nombreDuctoV28(f,0),km=calcularKmFeatureDucto(f);l.bindTooltip(`${tag} · ${esc(nm)} · ${formatNum(km)} km`,{sticky:true});attachPointerCursor(l);l.on('click',()=>show(f));}}).addTo(window._ductCmpLayer);
+    if(gj.getBounds().isValid()){bounds.push(gj.getBounds().getSouthWest(),gj.getBounds().getNorthEast());}
+  };
+  paint(opA,idxA,'#24d6d0','A');paint(opB,idxB,'#f4b544','B');
+  if(bounds.length){map.fitBounds(L.latLngBounds(bounds),{padding:[35,35],maxZoom:12});}else map.setView([-38.75,-69.55],8);
+  pintarResumenDuctosV28(opA,opB);
+}
+function pintarResumenDuctosV28(opA='',opB=''){
+  const out=$('localCmpResultado');if(!out)return;
+  const res=agruparOleoductosPorOperadora(window._ultimosDuctosFeatures||[]);
+  const selected=res.grupos.filter(g=>!opA&&!opB||g.key===opA||g.key===opB);
+  const max=Math.max(...selected.map(g=>g.km),1);
+  const bars=selected.map((g,i)=>`<div class="bar-item" onclick="dibujarOleoductosDeOperadora('${esc(g.key).replace(/'/g,"\\'")}')" style="cursor:pointer;margin-bottom:10px"><div class="bar-top"><b>${i+1}. ${esc(g.operadora)}</b><span>${formatNum(g.km)} km · ${g.tramos} tramos</span></div><div class="bar-track"><div class="bar-fill ${i===1?'a':''}" style="width:${Math.max(2,g.km/max*100).toFixed(1)}%"></div></div></div>`).join('');
+  out.innerHTML=`<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px"><button class="back-btn" onclick="limpiarDuctosV28()">BORRAR</button><button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="mostrarTodosDuctosV28()">MOSTRAR TODOS</button></div><div class="banner"><b>OPERADORAS · KILÓMETROS DE DUCTO</b><small>${formatNum(res.totalKm)} KM · ${res.totalTramos} TRAMOS · ${res.grupos.length} OPERADORAS</small></div><div class="stats-panel">${bars||'<div class="loading">Sin ductos cargados.</div>'}</div>`;
+}
+function limpiarDuctosV28(){
+  ['localCmpOpA','localCmpOpB'].forEach(id=>{if($(id))$(id).value='';});
+  ['localCmpA','localCmpB'].forEach(id=>{if($(id))$(id).innerHTML='<option value="">Elegí una operadora primero…</option>';});
+  if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();if(groupLayer)groupLayer.clearLayers();if(ductosAllLayer)ductosAllLayer.clearLayers();if(map)map.setView([-38.75,-69.55],8);pintarResumenDuctosV28();
+}
+function mostrarTodosDuctosV28(){
+  limpiarDuctosV28();plotAllDuctosActive=false;togglePlotAllDuctos();pintarResumenDuctosV28();
+}
+const _openModuleV27=openModule;
+openModule=async function(type){await _openModuleV27(type);if(type==='ductos')setTimeout(configurarComparadorDuctosV28,120);};
+const _alCambiarOperadoraAV27=alCambiarOperadoraA;
+alCambiarOperadoraA=function(){if(current!=='ductos')return _alCambiarOperadoraAV27();const op=$('localCmpOpA')?.value||'';llenarDuctosOperadoraV28($('localCmpA'),op);dibujarComparacionDuctosV28();};
+const _alCambiarOperadoraBV27=alCambiarOperadoraB;
+alCambiarOperadoraB=function(){if(current!=='ductos')return _alCambiarOperadoraBV27();const op=$('localCmpOpB')?.value||'';llenarDuctosOperadoraV28($('localCmpB'),op);dibujarComparacionDuctosV28();};
+const _renderizarComparacionV27=renderizarComparacionLocalNqn;
+renderizarComparacionLocalNqn=function(){if(current==='ductos')return dibujarComparacionDuctosV28();return _renderizarComparacionV27();};
+
+
+// === V29 · PLANTAS NEUQUEN · MAPA LIMPIO + COMPARACION A/B ===
+window._plantCmpLayer=null;
+window._plantasVista='none';
+const _setPlantasFilterV28=setPlantasFilter;
+setPlantasFilter=function(f){
+  if(current!=='plantas')return _setPlantasFilterV28(f);
+  window._plantasVista=(f==='inst'||f==='med'||f==='all')?f:'none';
+  plantasFilter=f==='med'?'med':(f==='inst'?'inst':'all');
+  if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();
+  render(false);
+};
+function limpiarMapaPlantasV29(){
+  window._plantasVista='none';plantasFilter='all';
+  if(groupLayer)groupLayer.clearLayers();if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();if(mainHeatGroup)mainHeatGroup.clearLayers();
+  if(map)map.setView([-38.75,-69.55],8);
+  const opA=$('localCmpOpA'),opB=$('localCmpOpB'),a=$('localCmpA'),b=$('localCmpB');
+  if(opA)opA.value='';if(opB)opB.value='';if(a)a.innerHTML='<option value="">Elegí operadora primero…</option>';if(b)b.innerHTML='<option value="">Elegí operadora primero…</option>';
+  pintarPanelPlantasV29();
+}
+function mostrarTodasPlantasV29(){window._plantasVista='all';plantasFilter='all';if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();render(false);}
+function pintarPanelPlantasV29(){
+  if(current!=='plantas')return;
+  const list=raw||[];
+  const clean=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const med=f=>{const p=f.properties||{};return clean(p.CAPA).includes('medicion')||clean(p.CAPA).includes('punto')||clean(p.TIPO_INST||p.TIPO||p.INSTALACIO).includes('medic');};
+  const nMed=list.filter(med).length,nInst=list.length-nMed;
+  const d=$('detail');if(!d)return;
+  d.innerHTML=`<div class="legend-bar"><button type="button" onclick="setPlantasFilter('none')" style="color:${window._plantasVista==='none'?'#fff':'var(--mut)'}">NINGUNA</button><button type="button" onclick="setPlantasFilter('inst')" style="color:${window._plantasVista==='inst'?'#24d6d0':'var(--mut)'}"><i class="dot-lg" style="background:#24d6d0"></i>Instalaciones (${nInst})</button><button type="button" onclick="setPlantasFilter('med')" style="color:${window._plantasVista==='med'?'#ff9f1c':'var(--mut)'}"><i class="dot-lg" style="background:#ff9f1c"></i>Medición (${nMed})</button></div><div style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 0"><button class="back-btn" onclick="limpiarMapaPlantasV29()">LIMPIAR MAPA</button><button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="mostrarTodasPlantasV29()">MOSTRAR TODAS LAS PLANTAS</button></div><div class="loading">${window._plantasVista==='none'?'Mapa limpio. Elegí una instalación desde el comparador o seleccioná una capa para mostrar.':'Seleccioná una planta, batería o punto de medición en el mapa.'}</div>`;
+}
+const _renderV28=render;
+render=function(fit){
+  if(current!=='plantas')return _renderV28(fit);
+  if(window._plantasVista==='none'){
+    initMap();if(groupLayer)groupLayer.clearLayers();if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();$('count').textContent=(raw||[]).length+' DISPONIBLES · MAPA LIMPIO';pintarPanelPlantasV29();return;
+  }
+  const keep=plantasFilter;_renderV28(false);plantasFilter=keep;pintarPanelPlantasV29();
+};
+function configurarComparadorPlantasV29(){
+  if(current!=='plantas')return;
+  const capa=$('localCmpCapa');if(capa){capa.style.display='none';capa.value='nqn_instalaciones.json';}
+  document.querySelectorAll('.ductos-v28-title').forEach(x=>x.remove());
+  const card=$('localCortesCard'),cb=card?.querySelector('.cb');if(cb){let t=cb.querySelector('.plantas-v29-title');if(!t){t=document.createElement('div');t.className='plantas-v29-title banner';t.innerHTML='<b>PLANTAS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ DOS INSTALACIONES PARA VERLAS LIMPIAS EN EL MAPA</small>';cb.insertBefore(t,cb.firstChild);}}
+  const la=$('lblCmpItemsA'),lb=$('lblCmpItemsB');if(la)la.textContent='2. PLANTA / INSTALACIÓN A';if(lb)lb.textContent='4. PLANTA / INSTALACIÓN B';
+  cargarComparadorLocalNqn();
+}
+function dibujarPlantasSeleccionadasV29(){
+  if(current!=='plantas')return;
+  initMap();if(groupLayer)groupLayer.clearLayers();if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();
+  if(!window._plantCmpLayer)window._plantCmpLayer=L.layerGroup().addTo(map);window._plantCmpLayer.clearLayers();
+  window._plantasVista='none';
+  const regs=window._ultimosRegistrosLocales||[],sa=$('localCmpA'),sb=$('localCmpB'),bounds=[];
+  const paint=(sel,color,tag)=>{if(!sel||sel.value==='')return;const r=regs[Number(sel.value)];if(!r)return;const geom=obtenerGeometriaRegistroLocal(r),pt=obtenerCentroideGeometria(geom,r);if(!pt)return;const nom=r.INSTALACIO||r.NOMBRE||r.WELL_NAME||('Instalación '+tag),op=obtenerOperadorRegistroLocal(r)||'Sin operadora',area=r.AREA||r.YACIMIENTO||r.AREA_LEGAL||'Sin área/yacimiento',tipo=r.TIPO_INST||r.TIPO||r.CAPA||'Instalación';const feat={type:'Feature',geometry:{type:'Point',coordinates:[pt.lon,pt.lat]},properties:r};const m=L.circleMarker([pt.lat,pt.lon],{radius:10,color:'#071018',weight:2.5,fillColor:color,fillOpacity:1}).bindTooltip(`<b>${tag} · ${esc(nom)}</b><br>${esc(op)}<br>${esc(area)}<br>${esc(tipo)}`,{sticky:true,direction:'top'}).on('click',()=>show(feat)).addTo(window._plantCmpLayer);m.on('mouseover',()=>m.setStyle({radius:13}));m.on('mouseout',()=>m.setStyle({radius:10}));bounds.push([pt.lat,pt.lon]);};
+  paint(sa,'#24d6d0','A');paint(sb,'#f4b544','B');
+  if(bounds.length>1)map.fitBounds(L.latLngBounds(bounds),{padding:[70,70],maxZoom:14});else if(bounds.length===1)map.setView(bounds[0],14);else map.setView([-38.75,-69.55],8);
+}
+const _openModuleV29=openModule;
+openModule=async function(type){await _openModuleV29(type);if(type==='plantas'){window._plantasVista='none';setTimeout(()=>{if(groupLayer)groupLayer.clearLayers();if(map)map.setView([-38.75,-69.55],8);pintarPanelPlantasV29();configurarComparadorPlantasV29();},160);}};
+const _renderCmpV29=renderizarComparacionLocalNqn;
+renderizarComparacionLocalNqn=function(){if(current==='plantas'){const r=_renderCmpV29();setTimeout(dibujarPlantasSeleccionadasV29,0);return r;}return _renderCmpV29();};
+
+
+// === V30 · ACTIVOS Y LOCACIONES · VISOR TERRITORIAL POR OPERADORA/AREA ===
+window._visorNqnLayers=null;window._visorNqnData={loc:[],pozos:[],areas:[],plantas:[]};
+function visorNqnEnsure(){initMap();if(!window._visorNqnLayers)window._visorNqnLayers={areas:L.layerGroup().addTo(map),pozos:L.layerGroup().addTo(map),loc:L.layerGroup().addTo(map),plantas:L.layerGroup().addTo(map)};}
+function visorNqnClearForeignLayersV31(){
+  if(groupLayer)groupLayer.clearLayers();
+  if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();
+  if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();
+  if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();
+  if(ductosAllLayer)ductosAllLayer.clearLayers();
+  if(typeof installationContextLayer!=='undefined'&&installationContextLayer)installationContextLayer.clearLayers();
+  if(mainHeatGroup)mainHeatGroup.clearLayers();
+}
+function visorNqnClearLayers(){visorNqnEnsure();Object.values(window._visorNqnLayers).forEach(g=>g.clearLayers());visorNqnClearForeignLayersV31();}
+function visorNqnOp(row){return normOp(obtenerOperadorRegistroLocal(row)||operatorOf(row)||'');}
+function visorNqnArea(row){return String(row?.YACIMIENTO||row?.FIELD_NAME||row?.AREA||row?.AREA_LEGAL||row?.NOMBRE||row?.CONCESION||'').trim();}
+function visorNqnFeature(row){return registrosToFeatures([row])[0];}
+async function cargarVisorNqnV30(){
+  if(current!=='locaciones')return;
+  visorNqnEnsure();visorNqnClearLayers();if(groupLayer)groupLayer.clearLayers();if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();
+  try{
+    const [loc,pozos,areas,plantas]=await Promise.all(['nqn_locaciones.json','nqn_pozos.json','nqn_areas.json','nqn_instalaciones.json'].map(leerCorteNeuquenLocal));
+    window._visorNqnData={loc,pozos,areas,plantas};
+    const ops=new Map();[loc,pozos,areas,plantas].flat().forEach(r=>{const label=obtenerOperadorRegistroLocal(r)||operatorOf(r);const k=normOp(label);if(k&&!ops.has(k))ops.set(k,label);});
+    const op=$('visorNqnOp');if(op)op.innerHTML='<option value="">Elegí operadora…</option>'+[...ops.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
+    if(map)map.setView([-38.75,-69.55],8);actualizarVisorNqnV30();
+  }catch(e){const st=$('visorNqnStatus');if(st)st.innerHTML='<span class="err">No se pudieron cargar los cortes locales: '+esc(e.message)+'</span>';}
+}
+function llenarAreasVisorNqnV30(){
+  const opKey=$('visorNqnOp')?.value||'',sel=$('visorNqnArea');if(!sel)return;
+  const names=new Set();for(const key of ['areas','pozos','loc','plantas'])for(const r of window._visorNqnData[key]||[]){if(opKey&&visorNqnOp(r)!==opKey)continue;const a=visorNqnArea(r);if(a)names.add(a);}
+  sel.innerHTML='<option value="">Todas las áreas / yacimientos</option>'+[...names].sort((a,b)=>a.localeCompare(b,'es')).map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('');
+}
+function coincideAreaVisorV30(r,area){if(!area)return true;return visorNqnArea(r).toUpperCase()===String(area).toUpperCase();}
+function actualizarVisorNqnV30(){
+  if(current!=='locaciones')return;visorNqnClearLayers();
+  const opKey=$('visorNqnOp')?.value||'',area=$('visorNqnArea')?.value||'';
+  if(!opKey){if(map)map.setView([-38.75,-69.55],8);const st=$('visorNqnStatus');if(st)st.textContent='Mapa limpio · elegí una operadora para comenzar.';return;}
+  const enabled=id=>!!$(id)?.checked,bounds=[];
+  const paintPoints=(rows,group,color,radius,label)=>{for(const r of rows){if(visorNqnOp(r)!==opKey||!coincideAreaVisorV30(r,area))continue;const f=visorNqnFeature(r),c=extractLatLon(f.geometry,r);if(!c)continue;const nm=r.WELL_NAME||r.INSTALACIO||r.NOMBRE||r.LOC_NOMBRE||r.SIGLA||label;L.circleMarker([c.lat,c.lon],{radius,color:'#071018',weight:1.4,fillColor:color,fillOpacity:.92}).bindTooltip(`${esc(label)} · ${esc(nm)}<br>${esc(visorNqnArea(r)||'Sin área/yacimiento')}`,{sticky:true}).on('click',()=>show(f)).addTo(group);bounds.push([c.lat,c.lon]);}}
+  if(enabled('visorChkAreas'))for(const r of window._visorNqnData.areas||[]){if(visorNqnOp(r)!==opKey||!coincideAreaVisorV30(r,area))continue;const f=visorNqnFeature(r);if(!f.geometry)continue;const gj=L.geoJSON(f,{style:{color:'#24d6d0',weight:2.5,fillColor:'#24d6d0',fillOpacity:.08}}).bindTooltip('ÁREA · '+esc(r.NOMBRE||r.AREA||r.AREA_LEGAL||'Área')).on('click',()=>show(f)).addTo(window._visorNqnLayers.areas);if(gj.getBounds().isValid()){bounds.push(gj.getBounds().getSouthWest(),gj.getBounds().getNorthEast());}}
+  if(enabled('visorChkPozos'))paintPoints(window._visorNqnData.pozos,window._visorNqnLayers.pozos,'#31d67b',3,'POZO');
+  if(enabled('visorChkLoc'))paintPoints(window._visorNqnData.loc,window._visorNqnLayers.loc,'#f4b544',6,'ACTIVO / LOCACIÓN');
+  if(enabled('visorChkPlantas'))paintPoints(window._visorNqnData.plantas,window._visorNqnLayers.plantas,'#a66cff',5,'PLANTA');
+  map.setView([-38.75,-69.55],8);
+  const st=$('visorNqnStatus');if(st)st.textContent=area?`Vista: ${area}`:'Vista de infraestructura de la operadora seleccionada.';
+}
+function onVisorOperadoraV30(){llenarAreasVisorNqnV30();actualizarVisorNqnV30();}
+function limpiarVisorNqnV30(){if($('visorNqnOp'))$('visorNqnOp').value='';if($('visorNqnArea'))$('visorNqnArea').innerHTML='<option value="">Todas las áreas / yacimientos</option>';visorNqnClearLayers();visorNqnClearForeignLayersV31();if(map){map.closePopup();map.setView([-38.75,-69.55],8);}const st=$('visorNqnStatus');if(st)st.textContent='Mapa limpio · elegí una operadora para comenzar.';}
+function configurarVisorNqnV30(){
+  if(current!=='locaciones')return;
+  visorNqnClearForeignLayersV31();
+  setTimeout(visorNqnClearForeignLayersV31,260);
+  const card=$('localCortesCard');if(card)card.style.display='none';if(groupLayer)groupLayer.clearLayers();
+  $('detail').innerHTML=`<div class="banner"><b>VISOR OPERATIVO · ACTIVOS Y LOCACIONES</b><small>OPERADORA → ÁREA/YACIMIENTO → INFRAESTRUCTURA</small></div><div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><select id="visorNqnOp" onchange="onVisorOperadoraV30()"><option value="">Cargando operadoras…</option></select><select id="visorNqnArea" onchange="actualizarVisorNqnV30()"><option value="">Todas las áreas / yacimientos</option></select></div><div class="legend-bar"><label><input id="visorChkAreas" type="checkbox" checked onchange="actualizarVisorNqnV30()"> ÁREAS</label><label><input id="visorChkPozos" type="checkbox" checked onchange="actualizarVisorNqnV30()"> POZOS</label><label><input id="visorChkLoc" type="checkbox" checked onchange="actualizarVisorNqnV30()"> ACTIVOS</label><label><input id="visorChkPlantas" type="checkbox" onchange="actualizarVisorNqnV30()"> PLANTAS</label></div><div style="margin:10px 0"><button class="back-btn" onclick="limpiarVisorNqnV30()">LIMPIAR MAPA</button></div><div id="visorNqnStatus" class="loading">Mapa limpio · elegí una operadora para comenzar.</div>`;
+  cargarVisorNqnV30();
+}
+const _openModuleV30=openModule;
+openModule=async function(type){await _openModuleV30(type);if(type==='locaciones')setTimeout(configurarVisorNqnV30,170);};
+
+
+// === V34 · AREAS Y CONCESIONES · VISOR LIMPIO E INFORMATIVO ===
+window._areasV34Layer=null;window._areasV34Data=[];
+function areasV34ClearForeign(){
+  if(groupLayer)groupLayer.clearLayers();if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();if(window._visorNqnLayers)Object.values(window._visorNqnLayers).forEach(g=>g.clearLayers());if(ductosAllLayer)ductosAllLayer.clearLayers();if(typeof installationContextLayer!=='undefined'&&installationContextLayer)installationContextLayer.clearLayers();if(mainHeatGroup)mainHeatGroup.clearLayers();
+}
+function areasV34Ensure(){initMap();if(!window._areasV34Layer)window._areasV34Layer=L.layerGroup().addTo(map);}
+function areasV34Clean(){areasV34Ensure();window._areasV34Layer.clearLayers();areasV34ClearForeign();if(map){map.closePopup();map.setView([-38.75,-69.55],8);}const d=$('areasV34Info');if(d)d.innerHTML='<div class="loading">Mapa limpio · elegí una operadora y un área.</div>';}
+function areasV34Op(r){return normOp(obtenerOperadorRegistroLocal(r)||operatorOf(r)||'');}
+function areasV34Name(r){return String(r.NOMBRE||r.AREA||r.AREA_LEGAL||r.BLOQUE||r.CONCESION||'Área').trim();}
+function areasV34FillAreas(){const op=$('areasV34Op')?.value||'',sel=$('areasV34Area');if(!sel)return;const rows=window._areasV34Data.map((r,i)=>({r,i})).filter(x=>!op||areasV34Op(x.r)===op);sel.innerHTML='<option value="">NINGUNA</option>'+rows.sort((a,b)=>areasV34Name(a.r).localeCompare(areasV34Name(b.r),'es')).map(x=>`<option value="${x.i}">${esc(areasV34Name(x.r))}</option>`).join('');areasV34Clean();}
+function areasV34DrawSelected(){
+  areasV34Clean();const val=$('areasV34Area')?.value??'';if(val==='')return;const r=window._areasV34Data[Number(val)];if(!r)return;const f=visorNqnFeature(r);if(!f.geometry)return;
+  const gj=L.geoJSON(f,{style:{color:'#24d6d0',weight:3,opacity:1,fillColor:'#24d6d0',fillOpacity:.10}}).bindTooltip('ÁREA · '+esc(areasV34Name(r)),{sticky:true}).addTo(window._areasV34Layer);if(gj.getBounds().isValid())map.fitBounds(gj.getBounds(),{padding:[55,55],maxZoom:11});
+  const info=$('areasV34Info');if(info){const campos=[['Operadora',obtenerOperadorRegistroLocal(r)||operatorOf(r)],['Titular',r.TITULAR],['Tipo de área',r.TIPO_AREA||r.TIPO],['Superficie',r.SUP_LEGAL||r.SUPERFICIE],['Participación',r.PARTICIPACION||r.PARTICIPAC],['Tipo de contrato',r.TIPO_CONTRATO||r.TIPO_CONTR],['Inicio contrato',r.INICIO_CONTRATO||r.INI_CONTRA],['Fin contrato',r.FIN_CONTRATO||r.FIN_CONTRA],['Norma legal',r.NORMA_LEGAL||r.NORMA_LEGA],['Observaciones',r.OBSERVACIONES||r.OBSERVA]];info.innerHTML=`<div class="banner"><b>${esc(areasV34Name(r))}</b><small>ÁREA / CONCESIÓN · NEUQUÉN</small></div><div class="kv">${campos.map(x=>row(...x)).join('')}</div><div id="areaProd" class="prod"><div class="loading">Consultando producción del área…</div></div>`;loadArea(areasV34Name(r));}
+}
+function areasV34ShowAll(){areasV34Clean();const op=$('areasV34Op')?.value||'',rows=window._areasV34Data.filter(r=>!op||areasV34Op(r)===op);const feats=rows.map(visorNqnFeature).filter(f=>f.geometry);const gj=L.geoJSON({type:'FeatureCollection',features:feats},{style:{color:'#24d6d0',weight:1.6,fillColor:'#24d6d0',fillOpacity:.05},onEachFeature:(f,l)=>l.bindTooltip(esc(areasV34Name(f.properties||{}))) }).addTo(window._areasV34Layer);if(gj.getBounds().isValid())map.fitBounds(gj.getBounds(),{padding:[35,35],maxZoom:9});}
+async function configurarAreasV34(){
+  if(current!=='areas')return;areasV34ClearForeign();setTimeout(areasV34ClearForeign,260);const card=$('localCortesCard');if(card)card.style.display='none';
+  $('detail').innerHTML=`<div class="banner"><b>ÁREAS Y CONCESIONES · VISOR INFORMATIVO</b><small>OPERADORA → ÁREA → FICHA TERRITORIAL Y PRODUCCIÓN</small></div><div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><select id="areasV34Op" onchange="areasV34FillAreas()"><option value="">Cargando operadoras…</option></select><select id="areasV34Area" onchange="areasV34DrawSelected()"><option value="">NINGUNA</option></select></div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px"><button class="back-btn" onclick="areasV34Clean()">LIMPIAR MAPA</button><button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="areasV34ShowAll()">MOSTRAR TODAS</button></div><div id="areasV34Info"><div class="loading">Mapa limpio · elegí una operadora y un área.</div></div>`;
+  try{const regs=await leerCorteNeuquenLocal('nqn_areas.json');window._areasV34Data=regs;const ops=new Map();regs.forEach(r=>{const lbl=obtenerOperadorRegistroLocal(r)||operatorOf(r),k=normOp(lbl);if(k&&!ops.has(k))ops.set(k,lbl);});const op=$('areasV34Op');if(op)op.innerHTML='<option value="">Todas las operadoras</option>'+[...ops.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');areasV34FillAreas();areasV34Clean();}catch(e){$('areasV34Info').innerHTML='<div class="loading err">'+esc(e.message)+'</div>';}
+}
+const _openModuleV34=openModule;
+openModule=async function(type){await _openModuleV34(type);if(type==='areas')setTimeout(configurarAreasV34,180);};
+
+
+// === V35 · POZOS NEUQUEN · ENCUADRE REGIONAL FIJO ===
+function fijarVistaPozosNqnV35(){if(current==='pozos'&&map){map.invalidateSize();map.setView([-38.75,-69.55],8);}}
+const _openModuleV35=openModule;
+openModule=async function(type){await _openModuleV35(type);if(type==='pozos'){setTimeout(fijarVistaPozosNqnV35,120);setTimeout(fijarVistaPozosNqnV35,320);}};
+const _renderV35=render;
+render=function(fit){const r=_renderV35(current==='pozos'?false:fit);if(current==='pozos')setTimeout(fijarVistaPozosNqnV35,25);return r;};
+
+
+// === V36 · POZOS · MAPA LIMPIO POR DEFECTO ===
+window._pozosV36MostrarTodos=false;
+function limpiarPozosV36(){
+  window._pozosV36MostrarTodos=false;
+  if(groupLayer)groupLayer.clearLayers();
+  if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();
+  if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();
+  if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();
+  if(mainHeatGroup)mainHeatGroup.clearLayers();
+  if(map){map.closePopup();map.setView([-38.75,-69.55],8);}
+  const d=$('detail');if(d)d.innerHTML='<div class="loading">Mapa limpio · elegí una operadora/pozo o pulsá MOSTRAR TODOS LOS POZOS.</div>';
+}
+function mostrarTodosPozosV36(){window._pozosV36MostrarTodos=true;_renderPozosV36(false);if(map)map.setView([-38.75,-69.55],8);}
+const _renderPozosV36=render;
+render=function(fit){
+  if(current==='pozos'&&!window._pozosV36MostrarTodos){
+    initMap();if(groupLayer)groupLayer.clearLayers();$('count').textContent=(raw||[]).length+' DISPONIBLES · MAPA LIMPIO';if(map)map.setView([-38.75,-69.55],8);return;
+  }
+  const r=_renderPozosV36(current==='pozos'?false:fit);if(current==='pozos'&&map)map.setView([-38.75,-69.55],8);return r;
+};
+function instalarControlesPozosV36(){
+  if(current!=='pozos')return;
+  const d=$('detail');if(d)d.innerHTML='<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px"><button class="back-btn" onclick="limpiarPozosV36()">LIMPIAR MAPA</button><button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="mostrarTodosPozosV36()">MOSTRAR TODOS LOS POZOS</button></div><div class="loading">Mapa limpio · elegí una operadora/pozo en el comparador.</div>';
+  limpiarPozosV36();
+}
+const _openModuleV36=openModule;
+openModule=async function(type){if(type==='pozos')window._pozosV36MostrarTodos=false;await _openModuleV36(type);if(type==='pozos'){setTimeout(instalarControlesPozosV36,180);setTimeout(limpiarPozosV36,360);}};
+const _renderCmpV36=renderizarComparacionLocalNqn;
+renderizarComparacionLocalNqn=function(){if(current==='pozos'){window._pozosV36MostrarTodos=false;if(groupLayer)groupLayer.clearLayers();}const r=_renderCmpV36();if(current==='pozos'&&map&&(!window._cmpMarkersLayer||window._cmpMarkersLayer.getLayers().length===0))map.setView([-38.75,-69.55],8);return r;};
+
+
+// === V37 · RESET ESTRICTO ENTRE MODULOS ===
+function resetVisualGlobalV37(){
+  if(groupLayer)groupLayer.clearLayers();
+  if(rnAreasGroup)rnAreasGroup.clearLayers();if(rnPozosGroup)rnPozosGroup.clearLayers();
+  if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();
+  if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();
+  if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();
+  if(window._areasV34Layer)window._areasV34Layer.clearLayers();
+  if(window._visorNqnLayers)Object.values(window._visorNqnLayers).forEach(g=>g.clearLayers());
+  if(ductosAllLayer)ductosAllLayer.clearLayers();
+  if(typeof installationContextLayer!=='undefined'&&installationContextLayer)installationContextLayer.clearLayers();
+  if(mainHeatGroup)mainHeatGroup.clearLayers();
+  plotAllDuctosActive=false;if($('btnPlotAllDuctos'))$('btnPlotAllDuctos').classList.remove('active');
+  // títulos inyectados de módulos anteriores
+  document.querySelectorAll('.ductos-v28-title,.plantas-v29-title').forEach(x=>x.remove());
+  const card=$('localCortesCard');if(card){card.style.display='none';const capa=$('localCmpCapa');if(capa)capa.style.display='';}
+  if(map){map.closePopup();map.setView([-38.75,-69.55],8);}
+}
+function limpiarTitulosComparadorV37(mod){
+  document.querySelectorAll('.ductos-v28-title,.plantas-v29-title').forEach(x=>x.remove());
+  const card=$('localCortesCard');if(!card)return;
+  card.style.display=['pozos','ductos','plantas'].includes(mod)?'':'none';
+  if(mod==='ductos'){const x=card.querySelector('.ductos-v28-title');if(!x){const cb=card.querySelector('.cb'),d=document.createElement('div');d.className='ductos-v28-title banner';d.innerHTML='<b>DUCTOS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ OPERADORAS Y TRAZAS PARA DIBUJAR EN EL MAPA</small>';cb?.insertBefore(d,cb.firstChild);}}
+  if(mod==='plantas'){const cb=card.querySelector('.cb'),d=document.createElement('div');d.className='plantas-v29-title banner';d.innerHTML='<b>PLANTAS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ DOS INSTALACIONES PARA VERLAS LIMPIAS EN EL MAPA</small>';cb?.insertBefore(d,cb.firstChild);}
+}
+const _openModuleV37=openModule;
+openModule=async function(type){
+  resetVisualGlobalV37();
+  await _openModuleV37(type);
+  setTimeout(()=>{
+    // limpiar residuos que puedan aparecer por renders asíncronos anteriores
+    if(current===type){
+      if(type==='locaciones'){resetVisualGlobalV37();configurarVisorNqnV30();}
+      else if(type==='pozos'){resetVisualGlobalV37();limpiarTitulosComparadorV37('pozos');instalarControlesPozosV36();}
+      else if(type==='areas'){resetVisualGlobalV37();configurarAreasV34();}
+      else limpiarTitulosComparadorV37(type);
+    }
+  },420);
+};
+
+
+// === V38 · POZOS A/B · REUBICAR AL CAMBIAR SELECCION ===
+function reubicarPozosComparadosV38(){
+  if(current!=='pozos'||!map)return;
+  const regs=window._ultimosRegistrosLocales||[],sa=$('localCmpA'),sb=$('localCmpB'),pts=[];
+  const add=sel=>{if(!sel||sel.value==='')return;const r=regs[Number(sel.value)];if(!r)return;const g=obtenerGeometriaRegistroLocal(r),p=obtenerCentroideGeometria(g,r);if(p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon))pts.push([p.lat,p.lon]);};
+  add(sa);add(sb);
+  setTimeout(()=>{map.invalidateSize();if(pts.length===1)map.setView(pts[0],14,{animate:true});else if(pts.length>1){const b=L.latLngBounds(pts);map.fitBounds(b,{padding:[80,80],maxZoom:14,animate:true});}else map.setView([-38.75,-69.55],8);},40);
+}
+const _renderCmpV38=renderizarComparacionLocalNqn;
+renderizarComparacionLocalNqn=function(){const r=_renderCmpV38();if(current==='pozos')reubicarPozosComparadosV38();return r;};
+
+
+// === V39 · FIX ESTABLE SELECTORES POZO A/B ===
+function refrescarComparadorPozosV39(){
+  if(current!=='pozos')return;
+  // Ejecuta primero la comparación original: limpia y vuelve a dibujar A/B.
+  _renderCmpV38();
+  // Reencuadra después de que marcarDosEnMapa termine su propio setTimeout.
+  setTimeout(reubicarPozosComparadosV38,140);
+}
+function alCambiarPozoAV39(){refrescarComparadorPozosV39();}
+function alCambiarPozoBV39(){refrescarComparadorPozosV39();}
+function cablearSelectoresPozosV39(){
+  if(current!=='pozos')return;
+  const a=$('localCmpA'),b=$('localCmpB');
+  if(a)a.onchange=alCambiarPozoAV39;
+  if(b)b.onchange=alCambiarPozoBV39;
+}
+const _opAV39=alCambiarOperadoraA;
+alCambiarOperadoraA=function(){const r=_opAV39();if(current==='pozos')setTimeout(cablearSelectoresPozosV39,0);return r;};
+const _opBV39=alCambiarOperadoraB;
+alCambiarOperadoraB=function(){const r=_opBV39();if(current==='pozos')setTimeout(cablearSelectoresPozosV39,0);return r;};
+const _openV39=openModule;
+openModule=async function(type){await _openV39(type);if(type==='pozos'){setTimeout(cablearSelectoresPozosV39,500);setTimeout(cablearSelectoresPozosV39,900);}};
+
+
+// === V40 · POZOS · IDENTIDAD Y COORDENADAS REALES POR REGISTRO ===
+function coordenadaPozoV40(reg){
+  if(!reg)return null;
+  const g=parseWktPoint(reg.Shape||reg.SHAPE||'');
+  if(g&&Array.isArray(g.coordinates))return {lon:Number(g.coordinates[0]),lat:Number(g.coordinates[1])};
+  const lat=Number(reg.LATITUD??reg.latitud??reg.LAT??reg.lat),lon=Number(reg.LONGITUD??reg.longitud??reg.LON??reg.lon);
+  if(Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180)return {lat,lon};
+  const geom=obtenerGeometriaRegistroLocal(reg),p=obtenerCentroideGeometria(geom,reg);
+  return p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)?p:null;
+}
+function enriquecerCoordenadasSeleccionV40(){
+  if(current!=='pozos')return;
+  const regs=window._ultimosRegistrosLocales||[];
+  for(const id of ['localCmpA','localCmpB']){const sel=$(id);if(!sel||sel.value==='')continue;const r=regs[Number(sel.value)],p=coordenadaPozoV40(r);if(r&&p){r.LATITUD=p.lat.toFixed(7);r.LONGITUD=p.lon.toFixed(7);}}
+}
+function redibujarPozosV40(){
+  if(current!=='pozos')return;
+  enriquecerCoordenadasSeleccionV40();
+  const regs=window._ultimosRegistrosLocales||[],sa=$('localCmpA'),sb=$('localCmpB');
+  const a=sa&&sa.value!==''?regs[Number(sa.value)]:null,b=sb&&sb.value!==''?regs[Number(sb.value)]:null;
+  if(groupLayer)groupLayer.clearLayers();
+  marcarDosEnMapa(a||{},b||{});
+  const pts=[a,b].filter(Boolean).map(coordenadaPozoV40).filter(Boolean).map(p=>[p.lat,p.lon]);
+  setTimeout(()=>{if(!map)return;map.invalidateSize();if(pts.length===1)map.setView(pts[0],14,{animate:true});else if(pts.length===2)map.fitBounds(L.latLngBounds(pts),{padding:[80,80],maxZoom:14,animate:true});},180);
+}
+function cambioPozoV40(){
+  if(current!=='pozos')return;
+  enriquecerCoordenadasSeleccionV40();
+  _renderCmpV38();
+  setTimeout(redibujarPozosV40,100);
+}
+function cablearPozosV40(){if(current!=='pozos')return;const a=$('localCmpA'),b=$('localCmpB');if(a)a.onchange=cambioPozoV40;if(b)b.onchange=cambioPozoV40;}
+const _opAV40=alCambiarOperadoraA;
+alCambiarOperadoraA=function(){const r=_opAV40();if(current==='pozos')setTimeout(cablearPozosV40,0);return r;};
+const _opBV40=alCambiarOperadoraB;
+alCambiarOperadoraB=function(){const r=_opBV40();if(current==='pozos')setTimeout(cablearPozosV40,0);return r;};
+const _openV40=openModule;
+openModule=async function(type){await _openV40(type);if(type==='pozos'){setTimeout(cablearPozosV40,550);setTimeout(cablearPozosV40,1000);}};
 
 fetch(API+'/health').then(r=>r.json()).then(j=>{$('apiStatus').textContent=j.ok?'API ONLINE · NQN · MZA · RN':'API SIN RESPUESTA'}).catch(()=>{$('apiStatus').textContent='API SIN RESPUESTA';document.querySelector('.dot').style.background='var(--r)'});
 </script>
