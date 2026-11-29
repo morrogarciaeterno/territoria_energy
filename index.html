@@ -570,8 +570,8 @@ function setStatsLayout(isStats){
   if(isStats && window._cmpMarkersLayer) window._cmpMarkersLayer.clearLayers();
   const card=$('localCortesCard');
   if(card) card.style.display = (!isStats && esModuloNeuquenConComparador()) ? '' : 'none';
-  const isNqnMod = ['pozos','locaciones','ductos','plantas','areas'].includes(current);
-  $('filterCard').style.display=(isStats || isNqnMod)?'none':'';
+  const isHiddenFilterMod = ['pozos','locaciones','ductos','plantas','areas','mendozaAreas','mendozaPozos','mendozaDuctos','mendozaPlantas','mendozaActivos'].includes(current);
+  $('filterCard').style.display=(isStats || isHiddenFilterMod)?'none':'';
   $('detailTitle').textContent=isStats?'TABLERO ESTADÍSTICO · 12 MESES & COMPARATIVA MENSUAL':'DETALLE DEL ELEMENTO';
   if(!isStats&&map)setTimeout(()=>map.invalidateSize(),80);
 }
@@ -585,7 +585,7 @@ function closeSatPopup(){
   }
   $('satPopup').classList.remove('open');
 }
-function closeModal(){rnReqSeq++;statsSeq++;satSeq++;heatSeq++;wxSeq++;closeSatPopup();plotAllDuctosActive=false;if($('btnPlotAllDuctos'))$('btnPlotAllDuctos').classList.remove('active');if(ductosAllLayer)ductosAllLayer.clearLayers();if(mainHeatGroup)mainHeatGroup.clearLayers();setStatsLayout(false);$('modal').classList.remove('open')}
+function closeModal(){abortCuyanaRequests();rnReqSeq++;statsSeq++;satSeq++;heatSeq++;wxSeq++;closeSatPopup();plotAllDuctosActive=false;if($('btnPlotAllDuctos'))$('btnPlotAllDuctos').classList.remove('active');if(ductosAllLayer)ductosAllLayer.clearLayers();if(mainHeatGroup)mainHeatGroup.clearLayers();setStatsLayout(false);$('modal').classList.remove('open')}
 
 let mainBaseLayer=null;
 let ductosAllLayer=null;
@@ -1187,8 +1187,20 @@ async function openModule(type){
   }catch(e){$('detail').innerHTML='<div class="loading err">'+esc(e.message)+'</div>'}
 }
 
+window._cuyanaAbortCtrl = null;
+function abortCuyanaRequests(){
+  if(window._cuyanaAbortCtrl){
+    try{ window._cuyanaAbortCtrl.abort(); }catch(_){}
+    window._cuyanaAbortCtrl = null;
+  }
+}
+
 async function openCuyanaModule(sub){
-  rnReqSeq++;statsSeq++;satSeq++;heatSeq++;wxSeq++;wellMode=false;mzaPlantasFilter='all';current='mendoza'+sub.charAt(0).toUpperCase()+sub.slice(1);setStatsLayout(false);sincronizarVisibilidadComparadorCuenca();
+  abortCuyanaRequests();
+  resetVisualGlobalV37();
+  rnReqSeq++;statsSeq++;satSeq++;heatSeq++;wxSeq++;wellMode=false;mzaPlantasFilter='all';
+  current='mendoza'+sub.charAt(0).toUpperCase()+sub.slice(1);
+  setStatsLayout(false);sincronizarVisibilidadComparadorCuenca();
   $('modal').classList.add('open');
   initMap();setTimeout(()=>map.invalidateSize(),80);
   if(sub==='areas'){await loadMendozaProductionAreas();return}
@@ -2420,7 +2432,7 @@ function buildCuencaFilters(){
 }
 
 async function loadMendozaProductionAreas(){
-  setStatsLayout(false);current='mendozaAreas';$('title').textContent='CUENCA CUYANA · ÁREAS PRODUCTIVAS';$('layer').textContent='ÁREAS MENDOZA';
+  current='mendozaAreas';setStatsLayout(false);$('title').textContent='CUENCA CUYANA · ÁREAS PRODUCTIVAS';$('layer').textContent='ÁREAS MENDOZA';
   $('detail').innerHTML=mzaSubtabs('areas')+'<div class="loading">Cargando áreas productivas oficiales…</div>';
   try{
     const r=await fetch(API+'/api/mendoza/produccion-areas?limite=5000',{cache:'no-store'}),j=await r.json();
@@ -2431,7 +2443,7 @@ async function loadMendozaProductionAreas(){
 }
 
 async function loadMendozaPozos(){
-  setStatsLayout(false);current='mendozaPozos';$('title').textContent='CUENCA CUYANA · POZOS DE MENDOZA';$('layer').textContent='POZOS MENDOZA';
+  current='mendozaPozos';setStatsLayout(false);$('title').textContent='CUENCA CUYANA · POZOS DE MENDOZA';$('layer').textContent='POZOS MENDOZA';
   $('detail').innerHTML=mzaSubtabs('pozos')+'<div class="loading">Cargando pozos oficiales…</div>';
   try{
     const [rC,rN]=await Promise.all([fetch(API+'/api/mendoza/pozos?limite=15000&cuenca=CUYANA',{cache:'no-store'}),fetch(API+'/api/mendoza/pozos?limite=15000&cuenca=NEUQUINA',{cache:'no-store'})]);
@@ -2447,10 +2459,20 @@ async function loadMendozaPozos(){
 }
 
 async function loadMendozaDuctos(){
-  setStatsLayout(false);current='mendozaDuctos';$('title').textContent='CUENCA CUYANA · OLEODUCTOS Y DUCTOS';$('layer').textContent='DUCTOS CUYANA';
+  abortCuyanaRequests();
+  const seq = ++rnReqSeq;
+  const ctrl = new AbortController();
+  window._cuyanaAbortCtrl = ctrl;
+  const timer = setTimeout(() => { try{ ctrl.abort(); }catch(_){} }, 20000);
+
+  current='mendozaDuctos';setStatsLayout(false);
+  $('title').textContent='CUENCA CUYANA · OLEODUCTOS Y DUCTOS';
+  $('layer').textContent='DUCTOS CUYANA';
   $('detail').innerHTML=mzaSubtabs('ductos')+'<div class="loading">Consultando red de ductos de Mendoza…</div>';
   try{
-    const r=await fetch(API+'/api/mendoza/ductos?limite=10000',{cache:'no-store'}),j=await r.json();
+    const r=await fetch(API+'/api/mendoza/ductos?limite=10000',{cache:'no-store',signal:ctrl.signal});
+    const j=await r.json();
+    if(seq!==rnReqSeq || current!=='mendozaDuctos') return;
     if(!r.ok||!j.ok){
       const msg=(j.error==='Ruta no encontrada')
         ?'Falta desplegar la ruta /api/mendoza/ductos en el Worker.'
@@ -2458,16 +2480,32 @@ async function loadMendozaDuctos(){
       throw Error(msg);
     }
     raw=j.features||[];$('layer').textContent=j.layer||'DUCTOS MENDOZA';
-    buildCuencaFilters();renderCuencaLayer(true);
-  }catch(e){$('detail').innerHTML=mzaSubtabs('ductos')+'<div class="loading err">'+esc(e.message)+'</div>';}
+    buildCuencaFilters();
+    // Renderizar ranking sin dibujar 10.000 polilíneas de golpe en el hilo principal
+    renderCuencaLayer(false, true);
+  }catch(e){
+    if(seq!==rnReqSeq || current!=='mendozaDuctos') return;
+    const msg = e.name==='AbortError' ? 'Tiempo de espera agotado al consultar ductos de Mendoza.' : e.message;
+    $('detail').innerHTML=mzaSubtabs('ductos')+'<div class="loading err">'+esc(msg)+'</div>';
+  }finally{
+    clearTimeout(timer);
+  }
 }
 
 async function loadMendozaPlantas(){
-  setStatsLayout(false);current='mendozaPlantas';mzaPlantasFilter='all';
+  abortCuyanaRequests();
+  const seq = ++rnReqSeq;
+  const ctrl = new AbortController();
+  window._cuyanaAbortCtrl = ctrl;
+  const timer = setTimeout(() => { try{ ctrl.abort(); }catch(_){} }, 20000);
+
+  current='mendozaPlantas';setStatsLayout(false);mzaPlantasFilter='all';
   $('title').textContent='CUENCA CUYANA · PLANTAS E INSTALACIONES';$('layer').textContent='INSTALACIONES CUYANA';
   $('detail').innerHTML=mzaSubtabs('plantas')+'<div class="loading">Consultando upstream, medición, plantas y nodos de Mendoza…</div>';
   try{
-    const r=await fetch(API+'/api/mendoza/plantas?limite=10000',{cache:'no-store'}),j=await r.json();
+    const r=await fetch(API+'/api/mendoza/plantas?limite=10000',{cache:'no-store',signal:ctrl.signal});
+    const j=await r.json();
+    if(seq!==rnReqSeq || current!=='mendozaPlantas') return;
     if(!r.ok||!j.ok){
       const msg=(j.error==='Ruta no encontrada')
         ?'Falta desplegar la ruta /api/mendoza/plantas en el Worker.'
@@ -2476,7 +2514,13 @@ async function loadMendozaPlantas(){
     }
     raw=j.features||[];$('layer').textContent=j.layer||'INSTALACIONES MENDOZA';
     buildCuencaFilters();renderCuencaLayer(true);
-  }catch(e){$('detail').innerHTML=mzaSubtabs('plantas')+'<div class="loading err">'+esc(e.message)+'</div>';}
+  }catch(e){
+    if(seq!==rnReqSeq || current!=='mendozaPlantas') return;
+    const msg = e.name==='AbortError' ? 'Tiempo de espera agotado al consultar plantas de Mendoza.' : e.message;
+    $('detail').innerHTML=mzaSubtabs('plantas')+'<div class="loading err">'+esc(msg)+'</div>';
+  }finally{
+    clearTimeout(timer);
+  }
 }
 
 function mzaPlantCatColor(cat){
@@ -2486,7 +2530,7 @@ function mzaPlantCatColor(cat){
   return'#24d6d0';
 }
 
-function renderCuencaLayer(fit){
+function renderCuencaLayer(fit, skipInitialDuctosDraw=false){
   initMap();
   if(!map.hasLayer(groupLayer))groupLayer.addTo(map);
   groupLayer.clearLayers();
@@ -2507,8 +2551,9 @@ function renderCuencaLayer(fit){
   const geoItems=list.filter(f=>f.geometry&&f.geometry.type);
   const sinGeo=Math.max(0,list.length-geoItems.length);
   const mzaCanvas=L.canvas({padding:0.5});
+  const shouldDrawGeo = !(current==='mendozaDuctos' && skipInitialDuctosDraw && !op && !q);
 
-  const gj=geoItems.length?L.geoJSON({type:'FeatureCollection',features:geoItems},{
+  const gj=(shouldDrawGeo && geoItems.length)?L.geoJSON({type:'FeatureCollection',features:geoItems},{
     renderer:mzaCanvas,
     style:f=>{
       const p=f.properties||{};
@@ -2787,7 +2832,7 @@ async function showCuencaFeature(f){
     const cat=p._CATEGORIA_MZA||'instalacion';
     const entries=Object.entries(p).filter(([k,v])=>!k.startsWith('_')&&v!==null&&v!==''&&String(v).trim()!=='');
     $('detail').innerHTML=mzaSubtabs('plantas')+`<div class="banner"><b>${esc(t)}</b><small>${esc((p.CAPA||'MENDOZA')+' · '+cat.toUpperCase())}</small></div>${satBlockHtml(coords,t)}<div class="kv">${entries.map(([k,v])=>row(k,v)).join('')}</div>`;
-    await loadSatelitePanel(coords);
+    loadSatelitePanel(coords);
     return;
   }
   const t=p.nombre_tramo||p.ducto||p.NOMBRE||p.nombre||p.ID_DUCTO||'Ducto Mendoza';
@@ -4014,24 +4059,41 @@ function v9ApiFeatures(j){
 async function v9FetchFeatures(url){
   try{const r=await fetch(url,{cache:'no-store'});const j=await r.json();return r.ok&&j.ok?v9ApiFeatures(j):[]}catch(_){return []}
 }
+window._v9MzaPoolCache = null;
 async function v9LoadNearby(center,scope){
   const key=scope+'|'+center.lat.toFixed(4)+'|'+center.lon.toFixed(4);
   if(installationContextCache[key])return installationContextCache[key];
   let wells=[],ducts=[],plants=[];
   if(scope==='MENDOZA'){
-    const [wc,wn,d,p]=await Promise.all([
-      v9FetchFeatures(API+'/api/mendoza/pozos?limite=15000&cuenca=CUYANA'),
-      v9FetchFeatures(API+'/api/mendoza/pozos?limite=15000&cuenca=NEUQUINA'),
-      v9FetchFeatures(API+'/api/mendoza/ductos?limite=10000'),
-      v9FetchFeatures(API+'/api/mendoza/plantas?limite=10000')]);
-    wells=[...wc,...wn];ducts=d;plants=p;
+    if(!window._v9MzaPoolCache){
+      const vis = window._cuyoVisData || {};
+      const pCached = Array.isArray(vis.pozos) && vis.pozos.length ? vis.pozos : null;
+      const plCached = (current==='mendozaPlantas' && Array.isArray(raw) && raw.length) ? raw : (Array.isArray(vis.plantas) && vis.plantas.length ? vis.plantas : null);
+      const dCached = Array.isArray(window._ultimosDuctosMzaFeatures) && window._ultimosDuctosMzaFeatures.length ? window._ultimosDuctosMzaFeatures : null;
+      const [wc,d,p] = await Promise.all([
+        pCached ? Promise.resolve(pCached) : v9FetchFeatures(API+'/api/mendoza/pozos?limite=5000&cuenca=CUYANA'),
+        dCached ? Promise.resolve(dCached) : v9FetchFeatures(API+'/api/mendoza/ductos?limite=3000'),
+        plCached ? Promise.resolve(plCached) : v9FetchFeatures(API+'/api/mendoza/plantas?limite=3000')
+      ]);
+      window._v9MzaPoolCache = { wells: wc, ducts: d, plants: p };
+    }
+    wells = window._v9MzaPoolCache.wells;
+    ducts = window._v9MzaPoolCache.ducts;
+    plants = window._v9MzaPoolCache.plants;
   }else{
     [wells,ducts,plants]=await Promise.all([
       v9FetchFeatures(API+'/api/pozos?inicio=0&limite=2000'),
       v9FetchFeatures(API+'/api/infraestructura?tipo=ductos'),
       v9FetchFeatures(API+'/api/infraestructura?tipo=plantas')]);
   }
-  const nearest=(arr,limit)=>arr.map(f=>({f,km:v9DistanceFeatureKm(center,f)})).filter(x=>x.km!==null&&x.km<=25).sort((a,b)=>a.km-b.km).slice(0,limit);
+  const nearest=(arr,limit)=>{
+    const out=[];
+    for(const f of arr){
+      const km=v9DistanceFeatureKm(center,f);
+      if(km!==null && km<=25) out.push({f,km});
+    }
+    return out.sort((a,b)=>a.km-b.km).slice(0,limit);
+  };
   const data={wells:nearest(wells,8),ducts:nearest(ducts,8),plants:nearest(plants,8)};
   installationContextCache[key]=data;return data;
 }
@@ -4239,6 +4301,7 @@ closeModal=function(){
 <script>
 window._cuyoVisData = { areas: [], pozos: [], activos: [], plantas: [] };
 window._cuyoVisLayers = null;
+window._cuyoDetalleHtml = '';
 
 function cuyoLayers() {
   initMap();
@@ -4356,6 +4419,40 @@ function cuyoAreaPertenece(f, op, area, names) {
   return false;
 }
 
+function cuyoRenderDetallePanel() {
+  const box = $('cuyoElementoDetalle');
+  if (!box) return;
+  box.innerHTML = window._cuyoDetalleHtml || '';
+}
+
+function cuyoMostrarElemento(f, tag) {
+  if (current !== 'mendozaActivos') {
+    showCuencaFeature(f);
+    return;
+  }
+  const p = f?.properties || {};
+  const coords = extractLatLon(f?.geometry, p);
+  if (coords && map) {
+    map.setView([coords.lat, coords.lon], Math.max(map.getZoom(), 14), { animate: true });
+  }
+  const nom = cuyoName(f, tag || 'Elemento');
+  const op = mzaOperatorOf(p) || 'Sin operadora';
+  const ar = cuyoArea(f) || 'Sin área / yacimiento';
+  const entries = Object.entries(p).filter(([k, v]) => !k.startsWith('_') && v !== null && v !== undefined && String(v).trim() !== '');
+  window._cuyoDetalleHtml = `
+    <div class="prod" style="margin-top:10px">
+      <div class="prod-head"><b>${esc(tag || 'DETALLE')} · ${esc(nom)}</b><button type="button" class="back-btn" style="height:24px;padding:0 8px;font-size:8.5px" onclick="window._cuyoDetalleHtml='';cuyoRenderDetallePanel();">OCULTAR FICHA</button></div>
+      <div class="kv">
+        ${row('Operadora', op)}
+        ${row('Área / Yacimiento', ar)}
+        ${coords ? row('Coordenadas', coords.lat.toFixed(5) + ', ' + coords.lon.toFixed(5)) : ''}
+        ${entries.slice(0, 18).map(([k, v]) => row(k, v)).join('')}
+      </div>
+    </div>
+  `;
+  cuyoRenderDetallePanel();
+}
+
 function cuyoPoints(arr, g, col, rad, tag, b) {
   let count = 0;
   arr.forEach(f => {
@@ -4370,7 +4467,7 @@ function cuyoPoints(arr, g, col, rad, tag, b) {
       fillOpacity: 0.94
     })
       .bindTooltip(`${esc(tag)} · ${esc(cuyoName(f, tag))}<br>${esc(cuyoArea(f) || 'Sin área/yacimiento')}`, { sticky: true })
-      .on('click', () => showCuencaFeature(f))
+      .on('click', () => cuyoMostrarElemento(f, tag))
       .addTo(g);
     b.push([c.lat, c.lon]);
   });
@@ -4390,6 +4487,7 @@ function actualizarCuyo() {
   if (!op && !a && !showAllAreas) {
     map.setView([-33.15, -68.75], 8);
     $('cuyoEstado').innerHTML = 'Mapa limpio · elegí una operadora, un área o activá <b>VER TODAS LAS ÁREAS</b>.';
+    cuyoRenderDetallePanel();
     return;
   }
 
@@ -4440,25 +4538,30 @@ function actualizarCuyo() {
     </div>
     <div class="prod-foot">${a ? 'Área filtrada: <b>' + esc(a) + '</b>' : (op ? 'Operadora filtrada' : 'Todas las áreas de Mendoza')}</div>
   `;
+  cuyoRenderDetallePanel();
 }
 
 function cuyoOpChange() {
+  window._cuyoDetalleHtml = '';
   cuyoAreas();
   actualizarCuyo();
 }
 
 function limpiarCuyo() {
+  window._cuyoDetalleHtml = '';
   if ($('cuyoOp')) $('cuyoOp').value = '';
   if ($('cuyoArea')) $('cuyoArea').innerHTML = '<option value="">Todas las áreas / yacimientos</option>';
   if ($('cuyoAllAreas')) $('cuyoAllAreas').checked = false;
   cuyoClear();
   map.setView([-33.15, -68.75], 8);
   if ($('cuyoEstado')) $('cuyoEstado').innerHTML = 'Mapa limpio · elegí una operadora, un área o activá <b>VER TODAS LAS ÁREAS</b>.';
+  cuyoRenderDetallePanel();
 }
 
 async function openCuyanaActivos() {
   current = 'mendozaActivos';
   wellMode = false;
+  window._cuyoDetalleHtml = '';
   setStatsLayout(false);
   $('modal').classList.add('open');
   $('title').textContent = 'CUENCA CUYANA · ÁREAS, POZOS E INSTALACIONES';
@@ -4485,6 +4588,7 @@ async function openCuyanaActivos() {
     </div>
     <div style="margin:10px 0"><button class="back-btn" onclick="limpiarCuyo()">LIMPIAR MAPA</button></div>
     <div id="cuyoEstado" class="loading">Cargando capas de Cuyo…</div>
+    <div id="cuyoElementoDetalle"></div>
   `;
 
   cuyoClear();
