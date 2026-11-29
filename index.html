@@ -44,7 +44,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 1
 .back-btn:hover{border-color:var(--c);color:var(--c)}
 
 .launch{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:12px}
-.launch.cuyana-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.launch.cuyana-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 .launch.rn-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .launch button{display:flex;flex-direction:column;justify-content:flex-start;height:100%;min-height:118px;min-width:0;padding:18px 14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--p);color:var(--txt);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
 .launch button:hover{border-color:var(--c);background:#112a39;transform:translateY(-1px)}
@@ -453,11 +453,12 @@ footer{
             <button class="back-btn" onclick="showHome()">← INICIO</button>
           </div>
         </div>
-        <div class="launch cuyana-grid">
+        <div class="launch">
           <button onclick="openCuyanaModule('pozos')"><div class="btn-top"><span class="btn-ico" style="color:#24d6d0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20l4-9 4 9"/><path d="M7.5 15h5"/><path d="M5 10l12-5"/><circle cx="17.5" cy="4.8" r="1.8"/><path d="M18.5 6.5v6"/><path d="M17 12.5h3"/></svg></span><b>POZOS</b></div><small>Padrón de pozos de Mendoza</small></button>
-          <button onclick="openCuyanaModule('areas')"><div class="btn-top"><span class="btn-ico" style="color:#f4b544"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6-2 4 2 6-2v14l-6 2-4-2-6 2V6z"/><path d="M10 4v14m4-12v14"/></svg></span><b>ÁREAS + PROD.</b></div><small>Concesiones y volúmenes acumulados</small></button>
-          <button onclick="openCuyanaModule('ductos')"><div class="btn-top"><span class="btn-ico" style="color:#31d67b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h6a2 2 0 0 0 2-2V5h4v4a4 4 0 0 1-4 4H8v5H4V9z"/><path d="M16 14h4v5h-4z"/></svg></span><b>OLEODUCTOS</b></div><small>Ductos Res. 319 y transporte gas</small></button>
-          <button onclick="openCuyanaModule('plantas')"><div class="btn-top"><span class="btn-ico" style="color:#58e6e0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V10l6 3V8l6 3V5h6v15H3z"/><path d="M7 16h2m4 0h2m4 0h1"/></svg></span><b>PLANTAS / INST.</b></div><small>Upstream, medición, plantas y nodos</small></button>
+          <button onclick="openCuyanaActivos()"><div class="btn-top"><span class="btn-ico" style="color:#f4b544"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18"/><path d="M6 20l4-9 4 9"/><path d="M7.5 15h5"/></svg></span><b>ACTIVOS</b></div><small>Locaciones y activos de superficie</small></button>
+          <button onclick="openCuyanaModule('ductos')"><div class="btn-top"><span class="btn-ico" style="color:#31d67b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h6a2 2 0 0 0 2-2V5h4v4a4 4 0 0 1-4 4H8v5H4V9z"/><path d="M16 14h4v5h-4z"/></svg></span><b>OLEODUCTOS</b></div><small>Ductos y líneas de conducción</small></button>
+          <button onclick="openCuyanaModule('plantas')"><div class="btn-top"><span class="btn-ico" style="color:#58e6e0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V10l6 3V8l6 3V5h6v15H3z"/><path d="M7 16h2m4 0h2m4 0h1"/></svg></span><b>PLANTAS</b></div><small>Instalaciones y medición</small></button>
+          <button onclick="openCuyanaModule('areas')"><div class="btn-top"><span class="btn-ico" style="color:#f4b544"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6-2 4 2 6-2v14l-6 2-4-2-6 2V6z"/><path d="M10 4v14m4-12v14"/></svg></span><b>ÁREAS</b></div><small>Concesiones y producción real</small></button>
           <button onclick="openEstadisticas('CUYANA','')"><div class="btn-top"><span class="btn-ico" style="color:#31d67b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="6" rx="1"/><rect x="11" y="7" width="3" height="10" rx="1"/><rect x="16" y="4" width="3" height="13" rx="1"/></svg></span><b>ESTADÍSTICAS</b></div><small>12 meses, MoM y rankings Cuyana</small></button>
         </div>
       </div>
@@ -4068,6 +4069,447 @@ const v8CloseModal=closeModal;
 closeModal=function(){v9ClearContext();return v8CloseModal()};
 </script>
 
+
+<script>
+// === CUENCA CUYANA · POZOS · COMPARADOR A/B + MOSTRAR/OCULTAR TODOS ===
+// Parche aislado: no modifica la lógica existente de Neuquén, ductos, plantas, áreas ni estadísticas.
+window._mzaPozosAllLayer = null;
+window._mzaPozosCmpLayer = null;
+window._mzaPozosMostrarTodos = false;
+
+function mzaPozosEnsureLayers(){
+  initMap();
+  if(!window._mzaPozosAllLayer) window._mzaPozosAllLayer = L.layerGroup().addTo(map);
+  if(!window._mzaPozosCmpLayer) window._mzaPozosCmpLayer = L.layerGroup().addTo(map);
+}
+function mzaPozoNombre(f,idx){
+  const p=f?.properties||{};
+  return String(p.sigla||p.SIGLA||p.WELL_NAME||p.nombre||p.NOMBRE||('Pozo '+(idx+1))).trim();
+}
+function mzaPozoOperadora(f){
+  return String(mzaOperatorOf(f?.properties||{})||'').trim();
+}
+function mzaPozoCoords(f){
+  if(!f)return null;
+  const p=f.properties||{};
+  const c=extractLatLon(f.geometry,p);
+  return c&&Number.isFinite(c.lat)&&Number.isFinite(c.lon)?c:null;
+}
+function mzaPozosVistaRegional(){
+  if(map){map.invalidateSize();map.setView([-33.15,-68.75],8);}
+}
+function mzaPozosLimpiarMapa(resetSelectores=false){
+  mzaPozosEnsureLayers();
+  window._mzaPozosMostrarTodos=false;
+  window._mzaPozosAllLayer.clearLayers();
+  window._mzaPozosCmpLayer.clearLayers();
+  if(groupLayer)groupLayer.clearLayers();
+  if(mainHeatGroup)mainHeatGroup.clearLayers();
+  if(resetSelectores){
+    ['mzaCmpOpA','mzaCmpOpB'].forEach(id=>{const el=$(id);if(el)el.value='';});
+    ['mzaCmpPozoA','mzaCmpPozoB'].forEach(id=>{const el=$(id);if(el){el.innerHTML='<option value="">Elegí operadora primero…</option>';el.value='';}});
+  }
+  mzaPozosVistaRegional();
+  mzaPozosActualizarEstado('Mapa limpio · elegí Operadora A / Pozo A y Operadora B / Pozo B.');
+}
+function mzaPozosMostrarTodos(){
+  if(current!=='mendozaPozos')return;
+  mzaPozosEnsureLayers();
+  window._mzaPozosMostrarTodos=true;
+  window._mzaPozosAllLayer.clearLayers();
+  if(groupLayer)groupLayer.clearLayers();
+  const canvas=L.canvas({padding:.5});
+  const feats=(raw||[]).filter(f=>mzaPozoCoords(f));
+  const gj=L.geoJSON({type:'FeatureCollection',features:feats},{
+    renderer:canvas,
+    pointToLayer:(f,ll)=>L.circleMarker(ll,{renderer:canvas,radius:2.4,color:'#061018',weight:.5,fillColor:'#24d6d0',fillOpacity:.72}),
+    onEachFeature:(f,l)=>{
+      const idx=(raw||[]).indexOf(f),p=f.properties||{};
+      l.bindTooltip(esc(mzaPozoNombre(f,idx))+' · '+esc(mzaPozoOperadora(f)||'Sin operadora'),{sticky:true});
+      attachPointerCursor(l);
+      l.on('click',()=>{const c=mzaPozoCoords(f);if(c)map.setView([c.lat,c.lon],15,{animate:true});showMendozaWell(p,c);});
+    }
+  }).addTo(window._mzaPozosAllLayer);
+  if(gj.getBounds().isValid()) map.fitBounds(gj.getBounds(),{padding:[30,30],maxZoom:9});
+  mzaPozosActualizarEstado(feats.length+' pozos con ubicación visibles en el mapa.');
+}
+function mzaPozosOcultarTodos(){
+  mzaPozosEnsureLayers();
+  window._mzaPozosMostrarTodos=false;
+  window._mzaPozosAllLayer.clearLayers();
+  if(groupLayer)groupLayer.clearLayers();
+  mzaPozosDibujarAB();
+}
+function mzaPozosOpsHtml(){
+  const ops=new Map();
+  (raw||[]).forEach(f=>{const lbl=mzaPozoOperadora(f),k=normOp(lbl);if(k&&!ops.has(k))ops.set(k,lbl);});
+  return '<option value="">Elegí operadora…</option>'+[...ops.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');
+}
+function mzaPozosLlenarSelect(opId,pozoId){
+  const op=$(opId)?.value||'',sel=$(pozoId);if(!sel)return;
+  if(!op){sel.innerHTML='<option value="">Elegí operadora primero…</option>';sel.value='';mzaPozosDibujarAB();return;}
+  const items=(raw||[]).map((f,idx)=>({f,idx})).filter(x=>normOp(mzaPozoOperadora(x.f))===op);
+  sel.innerHTML='<option value="">Elegí pozo…</option>'+items.sort((a,b)=>mzaPozoNombre(a.f,a.idx).localeCompare(mzaPozoNombre(b.f,b.idx),'es')).map(x=>`<option value="${x.idx}">${esc(mzaPozoNombre(x.f,x.idx))}</option>`).join('');
+  sel.value='';
+  mzaPozosDibujarAB();
+}
+function mzaPozosSeleccion(id){
+  const sel=$(id);if(!sel||sel.value==='')return null;
+  return (raw||[])[Number(sel.value)]||null;
+}
+function mzaPozosDibujarAB(){
+  if(current!=='mendozaPozos')return;
+  mzaPozosEnsureLayers();
+  window._mzaPozosCmpLayer.clearLayers();
+  const pairs=[['mzaCmpPozoA','#24d6d0','A'],['mzaCmpPozoB','#f4b544','B']];
+  const pts=[];
+  for(const [id,color,tag] of pairs){
+    const f=mzaPozosSeleccion(id);if(!f)continue;
+    const c=mzaPozoCoords(f);if(!c)continue;
+    const idx=(raw||[]).indexOf(f),p=f.properties||{},nom=mzaPozoNombre(f,idx),op=mzaPozoOperadora(f);
+    L.circleMarker([c.lat,c.lon],{radius:10,color:'#071018',weight:2.5,fillColor:color,fillOpacity:1})
+      .bindTooltip(`<b>${tag} · ${esc(nom)}</b><br>${esc(op||'Sin operadora')}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`,{sticky:true,direction:'top'})
+      .on('click',()=>showMendozaWell(p,c)).addTo(window._mzaPozosCmpLayer);
+    pts.push([c.lat,c.lon]);
+  }
+  setTimeout(()=>{
+    if(!map)return;map.invalidateSize();
+    if(pts.length===1)map.setView(pts[0],15,{animate:true});
+    else if(pts.length===2)map.fitBounds(L.latLngBounds(pts),{padding:[80,80],maxZoom:14,animate:true});
+    else mzaPozosVistaRegional();
+  },60);
+  mzaPozosPintarComparacion();
+}
+function mzaPozosPintarComparacion(){
+  const out=$('mzaCmpResultado');if(!out)return;
+  const a=mzaPozosSeleccion('mzaCmpPozoA'),b=mzaPozosSeleccion('mzaCmpPozoB');
+  if(!a&&!b){out.innerHTML='<div class="loading">Elegí Operadora A / Pozo A y Operadora B / Pozo B.</div>';return;}
+  const card=(f,tag,col)=>{if(!f)return `<div class="metric"><span>${tag}</span><strong>Sin elegir</strong></div>`;const p=f.properties||{},c=mzaPozoCoords(f),idx=(raw||[]).indexOf(f);return `<div class="metric"><span>${tag} · POZO</span><strong style="color:${col}" title="${esc(mzaPozoNombre(f,idx))}">${esc(mzaPozoNombre(f,idx))}</strong><small>${esc(mzaPozoOperadora(f)||'Sin operadora')}${p.area?' · '+esc(p.area):''}${c?' · '+c.lat.toFixed(5)+', '+c.lon.toFixed(5):''}</small></div>`;};
+  out.innerHTML=`<div class="metrics" style="grid-template-columns:1fr 1fr">${card(a,'A','#24d6d0')}${card(b,'B','#f4b544')}</div>`;
+}
+function mzaPozosActualizarEstado(txt){const el=$('mzaPozosEstado');if(el)el.textContent=txt;}
+function instalarComparadorPozosCuyana(){
+  if(current!=='mendozaPozos')return;
+  mzaPozosEnsureLayers();
+  if(groupLayer)groupLayer.clearLayers();
+  window._mzaPozosAllLayer.clearLayers();window._mzaPozosCmpLayer.clearLayers();window._mzaPozosMostrarTodos=false;
+  const detail=$('detail');if(!detail)return;
+  const ops=mzaPozosOpsHtml();
+  detail.innerHTML=`
+    <div class="banner"><b>CUENCA CUYANA · COMPARADOR DE POZOS</b><small>MAPA LIMPIO · SELECCIÓN A/B DINÁMICA</small></div>
+    <div class="legend-bar" style="margin-bottom:10px">
+      <button type="button" onclick="mzaPozosMostrarTodos()" style="color:var(--c)"><i class="dot-lg" style="background:#24d6d0"></i>MOSTRAR TODOS LOS POZOS</button>
+      <button type="button" onclick="mzaPozosOcultarTodos()" style="color:var(--mut)">OCULTAR POZOS / LIMPIAR</button>
+      <span>${(raw||[]).length} POZOS DISPONIBLES</span>
+    </div>
+    <div class="filters" style="grid-template-columns:150px minmax(220px,1fr);margin-bottom:8px;align-items:center">
+      <div style="font-size:9px;color:var(--c);font-weight:800">1. OPERADORA A</div>
+      <select id="mzaCmpOpA" onchange="mzaPozosLlenarSelect('mzaCmpOpA','mzaCmpPozoA')">${ops}</select>
+      <div style="font-size:9px;color:var(--c);font-weight:800">2. POZO A</div>
+      <select id="mzaCmpPozoA" onchange="mzaPozosDibujarAB()"><option value="">Elegí operadora primero…</option></select>
+      <div style="font-size:9px;color:var(--a);font-weight:800">3. OPERADORA B</div>
+      <select id="mzaCmpOpB" onchange="mzaPozosLlenarSelect('mzaCmpOpB','mzaCmpPozoB')">${ops}</select>
+      <div style="font-size:9px;color:var(--a);font-weight:800">4. POZO B</div>
+      <select id="mzaCmpPozoB" onchange="mzaPozosDibujarAB()"><option value="">Elegí operadora primero…</option></select>
+    </div>
+    <div id="mzaCmpResultado"><div class="loading">Elegí Operadora A / Pozo A y Operadora B / Pozo B.</div></div>
+    <div id="mzaPozosEstado" class="loading" style="padding:12px">Mapa limpio · elegí una operadora y un pozo.</div>`;
+  $('count').textContent=(raw||[]).length+' POZOS DISPONIBLES · MAPA LIMPIO';
+  mzaPozosVistaRegional();
+}
+const _loadMendozaPozosCuyanaAB=loadMendozaPozos;
+loadMendozaPozos=async function(){
+  await _loadMendozaPozosCuyanaAB();
+  if(current==='mendozaPozos') setTimeout(instalarComparadorPozosCuyana,80);
+};
+const _closeModalCuyanaAB=closeModal;
+closeModal=function(){
+  if(window._mzaPozosAllLayer)window._mzaPozosAllLayer.clearLayers();
+  if(window._mzaPozosCmpLayer)window._mzaPozosCmpLayer.clearLayers();
+  return _closeModalCuyanaAB();
+};
+</script>
+
+<script>
+window._cuyoVisData = { areas: [], pozos: [], activos: [], plantas: [] };
+window._cuyoVisLayers = null;
+
+function cuyoLayers() {
+  initMap();
+  if (!window._cuyoVisLayers) {
+    window._cuyoVisLayers = {
+      areas: L.layerGroup().addTo(map),
+      pozos: L.layerGroup().addTo(map),
+      activos: L.layerGroup().addTo(map),
+      plantas: L.layerGroup().addTo(map)
+    };
+  }
+  return window._cuyoVisLayers;
+}
+
+function cuyoClear() {
+  const ls = cuyoLayers();
+  Object.values(ls).forEach(x => x.clearLayers());
+  if (groupLayer) groupLayer.clearLayers();
+}
+
+function cuyoOp(f) {
+  return normOp(mzaOperatorOf(f?.properties || {}));
+}
+
+function cuyoArea(f) {
+  const p = f?.properties || {};
+  return String(
+    p.nombre_area || p.area || p.AREA || p.yacimiento || p.YACIMIENTO || p.concesion || p.CONCESION || p.NOMBRE || ''
+  ).trim();
+}
+
+function cuyoName(f, t) {
+  const p = f?.properties || {};
+  return p.sigla || p.SIGLA || p.nombre_area || p.nombre || p.NOMBRE || p.denominacion || p.DENOMINACION || p.INSTALACIO || t;
+}
+
+async function cuyoGet(u) {
+  try {
+    const r = await fetch(u, { cache: 'no-store' });
+    const j = await r.json();
+    return r.ok && j.ok ? (j.features || []) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+async function cuyoGetAreasGIS() {
+  for (const u of [
+    API + '/api/mendoza/produccion-areas?limite=5000',
+    API + '/api/mendoza/areas?limite=5000',
+    API + '/api/mendoza/areas'
+  ]) {
+    const a = await cuyoGet(u);
+    const geo = a.filter(f => f && f.geometry && f.geometry.type);
+    if (geo.length) return a;
+  }
+  return [];
+}
+
+function cuyoNormArea(v) {
+  return String(v || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, ' ');
+}
+
+function cuyoAreaCompatible(a, b) {
+  const x = cuyoNormArea(a), y = cuyoNormArea(b);
+  return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
+}
+
+function cuyoAreas() {
+  const op = $('cuyoOp')?.value || '';
+  const s = $('cuyoArea');
+  if (!s) return;
+  const a = new Set();
+  Object.values(window._cuyoVisData).flat().forEach(f => {
+    if (!op || cuyoOp(f) === op) {
+      const x = cuyoArea(f);
+      if (x) a.add(x);
+    }
+  });
+  s.innerHTML = '<option value="">Todas las áreas / yacimientos</option>' +
+    [...a].sort((x, y) => x.localeCompare(y, 'es'))
+      .map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+}
+
+function cuyoMatch(f, op, a) {
+  return (!op || cuyoOp(f) === op) && (!a || cuyoAreaCompatible(cuyoArea(f), a));
+}
+
+function cuyoAreasDeOperadora(op) {
+  const names = new Set();
+  for (const k of ['pozos', 'activos', 'plantas']) {
+    for (const f of (window._cuyoVisData[k] || [])) {
+      if (!op || cuyoOp(f) === op) {
+        const n = cuyoNormArea(cuyoArea(f));
+        if (n) names.add(n);
+      }
+    }
+  }
+  return names;
+}
+
+function cuyoAreaPertenece(f, op, area, names) {
+  const nom = cuyoArea(f);
+  if (area) return cuyoAreaCompatible(nom, area);
+  if (!op) return true;
+  if (cuyoOp(f) === op) return true;
+  for (const n of names) {
+    if (cuyoAreaCompatible(nom, n)) return true;
+  }
+  return false;
+}
+
+function cuyoPoints(arr, g, col, rad, tag, b) {
+  let count = 0;
+  arr.forEach(f => {
+    const c = extractLatLon(f.geometry, f.properties || {});
+    if (!c) return;
+    count++;
+    L.circleMarker([c.lat, c.lon], {
+      radius: rad,
+      color: '#071018',
+      weight: 1.4,
+      fillColor: col,
+      fillOpacity: 0.94
+    })
+      .bindTooltip(`${esc(tag)} · ${esc(cuyoName(f, tag))}<br>${esc(cuyoArea(f) || 'Sin área/yacimiento')}`, { sticky: true })
+      .on('click', () => showCuencaFeature(f))
+      .addTo(g);
+    b.push([c.lat, c.lon]);
+  });
+  return count;
+}
+
+function actualizarCuyo() {
+  if (current !== 'mendozaActivos') return;
+  cuyoClear();
+
+  const op = $('cuyoOp')?.value || '';
+  const a = $('cuyoArea')?.value || '';
+  const showAllAreas = !!$('cuyoAllAreas')?.checked;
+  const d = window._cuyoVisData;
+  const b = [];
+
+  if (!op && !a && !showAllAreas) {
+    map.setView([-33.15, -68.75], 8);
+    $('cuyoEstado').innerHTML = 'Mapa limpio · elegí una operadora, un área o activá <b>VER TODAS LAS ÁREAS</b>.';
+    return;
+  }
+
+  const f = k => (d[k] || []).filter(x => cuyoMatch(x, op, a));
+  const areaNames = cuyoAreasDeOperadora(op);
+
+  const areasMatched = (d.areas || []).filter(x => showAllAreas || cuyoAreaPertenece(x, op, a, areaNames));
+  let areasDibujadas = 0;
+
+  if ($('cuyoAreas')?.checked) {
+    areasMatched.forEach(x => {
+      if (!x.geometry) return;
+      areasDibujadas++;
+      const z = L.geoJSON(x, {
+        style: { color: '#f4b544', weight: 2.5, opacity: 1, fillColor: '#f4b544', fillOpacity: 0.14 }
+      })
+        .bindTooltip('ÁREA · ' + esc(cuyoName(x, 'Área')))
+        .on('click', () => {
+          const nom = cuyoArea(x);
+          if (nom && $('cuyoArea')) {
+            $('cuyoArea').value = nom;
+            actualizarCuyo();
+          }
+        })
+        .addTo(cuyoLayers().areas);
+      if (z.bringToBack) z.bringToBack();
+      if (z.getBounds().isValid()) b.push(z.getBounds().getSouthWest(), z.getBounds().getNorthEast());
+    });
+  }
+
+  const pozosSel = f('pozos');
+  const activosSel = f('activos');
+  const plantasSel = f('plantas');
+
+  const nPozosMap = $('cuyoPozos')?.checked ? cuyoPoints(pozosSel, cuyoLayers().pozos, '#31d67b', 3.2, 'POZO', b) : 0;
+  const nActivosMap = $('cuyoActivos')?.checked ? cuyoPoints(activosSel, cuyoLayers().activos, '#24d6d0', 6, 'ACTIVO', b) : 0;
+  const nPlantasMap = $('cuyoPlantas')?.checked ? cuyoPoints(plantasSel, cuyoLayers().plantas, '#a66cff', 5, 'PLANTA', b) : 0;
+
+  if (b.length) map.fitBounds(L.latLngBounds(b), { padding: [35, 35], maxZoom: 12 });
+  else map.setView([-33.15, -68.75], 8);
+
+  $('cuyoEstado').innerHTML = `
+    <div class="metrics" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px">
+      <div class="metric"><span>ÁREAS</span><strong style="color:#f4b544">${areasDibujadas}</strong><small>${areasMatched.length} halladas</small></div>
+      <div class="metric"><span>POZOS</span><strong style="color:#31d67b">${pozosSel.length}</strong><small>${nPozosMap} en mapa</small></div>
+      <div class="metric"><span>ACTIVOS</span><strong style="color:#24d6d0">${activosSel.length}</strong><small>${nActivosMap} en mapa</small></div>
+      <div class="metric"><span>PLANTAS</span><strong style="color:#a66cff">${plantasSel.length}</strong><small>${nPlantasMap} en mapa</small></div>
+    </div>
+    <div class="prod-foot">${a ? 'Área filtrada: <b>' + esc(a) + '</b>' : (op ? 'Operadora filtrada' : 'Todas las áreas de Mendoza')}</div>
+  `;
+}
+
+function cuyoOpChange() {
+  cuyoAreas();
+  actualizarCuyo();
+}
+
+function limpiarCuyo() {
+  if ($('cuyoOp')) $('cuyoOp').value = '';
+  if ($('cuyoArea')) $('cuyoArea').innerHTML = '<option value="">Todas las áreas / yacimientos</option>';
+  if ($('cuyoAllAreas')) $('cuyoAllAreas').checked = false;
+  cuyoClear();
+  map.setView([-33.15, -68.75], 8);
+  if ($('cuyoEstado')) $('cuyoEstado').innerHTML = 'Mapa limpio · elegí una operadora, un área o activá <b>VER TODAS LAS ÁREAS</b>.';
+}
+
+async function openCuyanaActivos() {
+  current = 'mendozaActivos';
+  wellMode = false;
+  setStatsLayout(false);
+  $('modal').classList.add('open');
+  $('title').textContent = 'CUENCA CUYANA · ÁREAS, POZOS E INSTALACIONES';
+  $('layer').textContent = 'CAPAS MENDOZA';
+  initMap();
+  setTimeout(() => map.invalidateSize(), 80);
+
+  const card = $('localCortesCard');
+  if (card) card.style.display = 'none';
+  if ($('filterCard')) $('filterCard').style.display = 'none';
+
+  $('detail').innerHTML = `
+    <div class="banner"><b>VISOR OPERATIVO · CUENCA CUYANA</b><small>ÁREAS · POZOS · ACTIVOS · PLANTAS CON CONTEO</small></div>
+    <div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+      <select id="cuyoOp" onchange="cuyoOpChange()"><option>Cargando operadoras…</option></select>
+      <select id="cuyoArea" onchange="actualizarCuyo()"><option value="">Todas las áreas / yacimientos</option></select>
+    </div>
+    <div class="legend-bar" style="flex-wrap:wrap;gap:8px">
+      <label><input id="cuyoAreas" type="checkbox" checked onchange="actualizarCuyo()"> ÁREAS</label>
+      <label><input id="cuyoPozos" type="checkbox" checked onchange="actualizarCuyo()"> POZOS</label>
+      <label><input id="cuyoActivos" type="checkbox" checked onchange="actualizarCuyo()"> ACTIVOS</label>
+      <label><input id="cuyoPlantas" type="checkbox" checked onchange="actualizarCuyo()"> PLANTAS</label>
+      <label><input id="cuyoAllAreas" type="checkbox" onchange="actualizarCuyo()"> VER TODAS LAS ÁREAS</label>
+    </div>
+    <div style="margin:10px 0"><button class="back-btn" onclick="limpiarCuyo()">LIMPIAR MAPA</button></div>
+    <div id="cuyoEstado" class="loading">Cargando capas de Cuyo…</div>
+  `;
+
+  cuyoClear();
+  const [areas, pc, pn, plantas, activosApi] = await Promise.all([
+    cuyoGetAreasGIS(),
+    cuyoGet(API + '/api/mendoza/pozos?limite=15000&cuenca=CUYANA'),
+    cuyoGet(API + '/api/mendoza/pozos?limite=15000&cuenca=NEUQUINA'),
+    cuyoGet(API + '/api/mendoza/plantas?limite=10000'),
+    cuyoGet(API + '/api/mendoza/activos?limite=10000')
+  ]);
+
+  window._cuyoVisData = {
+    areas,
+    pozos: [...pc, ...pn],
+    activos: activosApi.length ? activosApi : plantas,
+    plantas
+  };
+
+  const ops = new Map();
+  Object.values(window._cuyoVisData).flat().forEach(f => {
+    const v = mzaOperatorOf(f.properties || {});
+    const k = normOp(v);
+    if (k && !ops.has(k)) ops.set(k, v);
+  });
+
+  $('cuyoOp').innerHTML = '<option value="">Elegí operadora…</option>' +
+    [...ops.entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'))
+      .map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+
+  limpiarCuyo();
+}
+</script>
 </body>
 </html>
-
