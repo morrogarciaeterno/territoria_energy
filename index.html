@@ -176,6 +176,17 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:0 1
 .leaflet-control-attribution{background:#071018cc!important;color:#789!important}
 .leaflet-control-attribution a{color:var(--c)!important}
 @media(max-width:1180px){.basin-selector{grid-template-columns:repeat(2,minmax(0,1fr))}.launch,.launch.cuyana-grid,.launch.rn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Territoria Energy - estadisticas visuales v2 */
+.donut-wrap{display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:18px;align-items:center;padding:8px 0 2px}
+.donut{width:190px;height:190px;border-radius:50%;margin:auto;position:relative;box-shadow:0 0 30px rgba(0,229,255,.06),inset 0 0 0 1px rgba(255,255,255,.04)}
+.donut:after{content:'';position:absolute;inset:38px;border-radius:50%;background:#07131c;border:1px solid #173346}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+.donut-center b{font-size:18px;color:#eaf7ff}.donut-center span{font-size:9px;color:var(--mut);margin-top:3px}
+.donut-legend{display:grid;gap:7px;max-height:190px;overflow:auto;padding-right:4px}.donut-row{display:grid;grid-template-columns:10px 1fr auto;gap:7px;align-items:center;border-bottom:1px solid rgba(80,130,160,.13);padding:4px 0;font-size:9px}.donut-row i{width:8px;height:8px;border-radius:50%}.donut-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.donut-row span{color:var(--mut)}
+.stats-panel.featured{background:linear-gradient(145deg,#081722,#07121b);border-color:#1a4056}.stats-grid.visual-v2{grid-template-columns:1fr 1fr}.stats-grid.visual-v2 .wide{grid-column:1/-1}
+@media(max-width:1000px){.donut-wrap{grid-template-columns:1fr}.stats-grid.visual-v2{grid-template-columns:1fr}}
+
 @media(max-width:1000px){.basin-selector,.launch,.launch.cuyana-grid,.launch.rn-grid{grid-template-columns:1fr}.body{grid-template-columns:1fr}.side{max-height:45vh}.body.stats-mode .side{max-height:none}.stats-grid,.cmp-grid,.wx-strip{grid-template-columns:1fr}.hub{padding:20px;height:auto;min-height:100%}.hub h1{font-size:30px}}
 
 /* === ESTILO SCADA / IGNITION PERSPECTIVE HMI === */
@@ -308,6 +319,32 @@ footer{
 .map-layer-toggle button{height:21px;padding:0 7px;border:1px solid transparent;border-radius:2px;background:transparent;color:#7d96ad;font-family:'Consolas','JetBrains Mono',monospace;font-size:8.5px;font-weight:700;letter-spacing:.04em;cursor:pointer}
 .map-layer-toggle button.active{background:#102536;border-color:#29c7d9;color:#29c7d9}
 .map-layer-toggle button:hover:not(.active){color:#e8f1f8}
+
+
+/* TERRITORIA ENERGY - CONTROL ROOM CIRCULAR GRID V3 */
+.ctrl-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+.ctrl-kpi{min-height:82px;border:1px solid #18394b;background:linear-gradient(145deg,#081722,#06111a);border-radius:9px;padding:12px 14px;position:relative;overflow:hidden}
+.ctrl-kpi:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--kc,#22d3ee)}
+.ctrl-kpi small{display:block;color:#7591a2;font-size:8px;letter-spacing:.12em;text-transform:uppercase}.ctrl-kpi strong{display:block;font-size:19px;color:#edfaff;margin:6px 0 2px}.ctrl-kpi span{color:var(--kc,#22d3ee);font-size:9px;font-weight:800}
+.control-circles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.control-card{border:1px solid #18394b;background:linear-gradient(155deg,#081722 0%,#06121b 70%);border-radius:10px;min-height:310px;padding:14px;box-shadow:inset 0 1px rgba(255,255,255,.015)}
+.control-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #143244;padding-bottom:9px;margin-bottom:12px}.control-head b{font-size:10px;letter-spacing:.11em;color:#22d3ee}.control-head em{font-style:normal;font-size:8px;color:#fbbf24}
+.control-body{display:grid;grid-template-columns:230px minmax(0,1fr);gap:13px;align-items:center}.control-ring{width:205px;height:205px;margin:auto;border-radius:50%;position:relative;box-shadow:0 0 0 1px #153548,0 0 28px rgba(34,211,238,.08)}.control-ring:after{content:'';position:absolute;inset:43px;border-radius:50%;background:#07131c;border:1px solid #1d4154;box-shadow:inset 0 0 22px rgba(0,0,0,.35)}.control-ring-center{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;flex-direction:column}.control-ring-center strong{font-size:20px;color:#f1fbff}.control-ring-center small{font-size:8px;color:#7895a7;margin-top:4px}.control-ring-center i{font-style:normal;font-size:8px;color:#22d3ee;margin-top:3px}
+.control-list{display:grid;gap:5px}.control-row{display:grid;grid-template-columns:20px minmax(90px,145px) 1fr 76px;gap:7px;align-items:center;height:24px;font-size:8.5px}.control-row .rank{color:#607e91;font-size:12px}.control-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.control-track{height:7px;background:#0d2a39;border-radius:3px;overflow:hidden}.control-fill{height:100%;border-radius:3px;background:var(--rc,#22d3ee)}.control-row .val{text-align:right;color:#dceef5;font-weight:800}.control-more{font-size:8px;color:#607e91;text-align:right;margin-top:5px}
+@media(max-width:1100px){.ctrl-kpis{grid-template-columns:repeat(2,1fr)}.control-circles{grid-template-columns:1fr}.control-body{grid-template-columns:210px 1fr}}
+@media(max-width:650px){.ctrl-kpis{grid-template-columns:1fr}.control-body{grid-template-columns:1fr}.control-ring{width:180px;height:180px}.control-row{grid-template-columns:18px 110px 1fr 65px}}
+
+
+/* V5 aligned SCADA stats */
+.scada-ab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}.scada-ab-card{border:1px solid #18394b;background:#07151f;border-radius:9px;padding:12px;min-height:92px}.scada-ab-card small{display:block;color:#6f8da0;font-size:8px;letter-spacing:.08em}.scada-ab-card strong{display:block;font-size:19px;margin:7px 0 3px}.scada-ab-card span{color:#8eabbc;font-size:8.5px}.scada-ab-card.a strong{color:#22d3ee}.scada-ab-card.b strong{color:#fbbf24}.scada-ab-card.d strong{color:#edfaff}
+.scada-compare{border:1px solid #18394b;background:#07151f;border-radius:9px;padding:13px;margin:0 0 10px}.scada-compare-head{display:grid;grid-template-columns:150px 1fr 1fr;gap:8px;margin-bottom:10px}.scada-compare-bars{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scada-mini{border:1px solid #133345;border-radius:7px;padding:9px}.scada-mini .bar-track{height:8px;margin-top:7px}.single-period-note{border:1px solid #18394b;background:#07151f;border-radius:9px;padding:16px;color:#7795a6;text-align:center;margin:10px 0;font-size:9px;letter-spacing:.05em}
+@media(max-width:900px){.scada-ab,.scada-compare-bars,.scada-compare-head{grid-template-columns:1fr}}
+
+
+/* V5.1 selects integrated with page background */
+.scada-compare select{background:#07151f!important;color:#dceef5!important;border:1px solid #18394b!important;border-radius:7px!important;height:38px!important;padding:0 10px!important;outline:none!important;box-shadow:none!important}
+.scada-compare select:hover,.scada-compare select:focus{border-color:#22d3ee!important;background:#081923!important}
+.scada-compare select option{background:#07151f;color:#dceef5}
 
 </style>
 </head>
@@ -1765,77 +1802,27 @@ function renderCompareBarsSvg(serie12,totSerie,a,b,isGas){
 }
 
 function renderCompareABHtml(data,isGas){
-  if(!statsCompareAB)return'';
-  const pool=getComparePool(data,abType,isGas);
-  const typeLabel=abType==='areas'?'ÁREAS':(abType==='pozos'?'PRODUCCIÓN DE POZOS':(abType==='ductos'?'DUCTOS (KM POR OPERADORA)':'OPERADORAS'));
-  if(!pool.length){
-    return`<div class="chart-card"><div class="loading">Sin datos de ${typeLabel.toLowerCase()} para comparar en este filtro.</div></div>`;
+  // Never trap the statistics screen on an empty duct comparison.
+  let safeType=abType;
+  let pool=getComparePool(data,safeType,isGas);
+  if(!pool.length && safeType==='ductos'){
+    safeType='areas'; abType='areas'; abItemA=''; abItemB='';
+    pool=getComparePool(data,'areas',isGas);
   }
-  if(!abItemA||!pool.some(x=>x.name===abItemA))abItemA=pool[0].name;
-  if(!abItemB||!pool.some(x=>x.name===abItemB))abItemB=(pool.find(x=>x.name!==abItemA)||pool[0]).name;
-
-  const a=pool.find(x=>x.name===abItemA)||pool[0];
-  const b=pool.find(x=>x.name===abItemB)||(pool[1]||pool[0]);
-  const maxAB=Math.max(a.val,b.val,1);
-  const pctA=Math.max(2,(a.val/maxAB)*100);
-  const pctB=Math.max(2,(b.val/maxAB)*100);
-  const diffAbs=Math.abs(a.val-b.val);
-  const ratio=b.val>0?`${formatNum(a.val/b.val)}x`:'—';
-  const leader=a.val===b.val?'Empate':(a.val>b.val?a.name:b.name);
+  const typeLabel=safeType==='areas'?'ÁREAS':(safeType==='pozos'?'PRODUCCIÓN DE POZOS':(safeType==='ductos'?'DUCTOS (KM POR OPERADORA)':'OPERADORAS'));
+  if(!pool.length)return `<div class="single-period-note">Sin datos de ${typeLabel.toLowerCase()} para este corte. Usá el selector para cambiar a Áreas, Operadoras o Pozos.</div>`;
+  let a=pool.find(x=>x.name===abItemA)||pool[0], b=pool.find(x=>x.name===abItemB)||pool[Math.min(1,pool.length-1)];
+  abItemA=a.name;abItemB=b.name;
+  const diff=Math.abs((+a.val||0)-(+b.val||0)), ratio=(+b.val||0)>0?((+a.val||0)/(+b.val||1)).toFixed(2):'—', leader=(+a.val||0)>=(+b.val||0)?a.name:b.name;
+  const max=Math.max(+a.val||0,+b.val||0,1),pa=(+a.val||0)/max*100,pb=(+b.val||0)/max*100;
   const optsA=pool.map(x=>`<option value="${esc(x.name)}"${x.name===a.name?' selected':''}>${esc(x.name)} (${formatNum(x.val)} ${esc(x.unit)})</option>`).join('');
   const optsB=pool.map(x=>`<option value="${esc(x.name)}"${x.name===b.name?' selected':''}>${esc(x.name)} (${formatNum(x.val)} ${esc(x.unit)})</option>`).join('');
-  const totSerie=isGas?(data.resumen_mes?.gas_miles_m3||1):(data.resumen_mes?.petroleo_mbbl_d||1);
-
-  return`
-    <div class="chart-card">
-      <div class="stat-title">
-        <b>COMPARATIVA DIRECTA · ${typeLabel} (${isGas?'GAS':'OIL'}) · ESCALA REAL UNIFICADA</b>
-        <span>PERÍODO ${esc(data.periodo?.label||'')}</span>
-      </div>
-      <div class="filters" style="grid-template-columns:150px 1fr 1fr;margin-bottom:10px">
-        <select onchange="abType=this.value;abItemA='';abItemB='';paintEstadisticas()">
-          <option value="pozos"${abType==='pozos'?' selected':''}>Producción de Pozos</option>
-          <option value="empresas"${abType==='empresas'?' selected':''}>Operadoras</option>
-          <option value="areas"${abType==='areas'?' selected':''}>Áreas / Yacimientos</option>
-          <option value="ductos"${abType==='ductos'?' selected':''}>Ductos (km por Op.)</option>
-        </select>
-        <select onchange="abItemA=this.value;paintEstadisticas()">${optsA}</select>
-        <select onchange="abItemB=this.value;paintEstadisticas()">${optsB}</select>
-      </div>
-      <div class="cmp-grid">
-        <div>
-          <div class="metrics" style="margin-bottom:10px">
-            <div class="metric"><span>A · ${esc(a.name)}</span><strong class="c">${formatNum(a.val)}</strong><small>${esc(a.unit)} · ${esc(a.extra)}</small></div>
-            <div class="metric"><span>B · ${esc(b.name)}</span><strong class="a">${formatNum(b.val)}</strong><small>${esc(b.unit)} · ${esc(b.extra)}</small></div>
-            <div class="metric"><span>BRECHA REAL (|A - B|)</span><strong>${formatNum(diffAbs)}</strong><small>${esc(a.unit)} · Ratio A/B: ${ratio} · Lidera: ${esc(leader)}</small></div>
-          </div>
-          <div class="bar-item">
-            <div class="bar-top"><b>A: ${esc(a.name)}</b><span>${formatNum(a.val)} ${esc(a.unit)}</span></div>
-            <div class="bar-track"><div class="bar-fill" style="width:${pctA.toFixed(1)}%"></div></div>
-          </div>
-          <div class="bar-item">
-            <div class="bar-top"><b>B: ${esc(b.name)}</b><span>${formatNum(b.val)} ${esc(b.unit)}</span></div>
-            <div class="bar-track"><div class="bar-fill a" style="width:${pctB.toFixed(1)}%"></div></div>
-          </div>
-          ${renderCompareBarsSvg(data.serie_12m||[],totSerie,a,b,isGas)}
-        </div>
-        <div class="stats-panel">
-          <div class="stat-title"><b>ZONA &amp; METADATOS</b><span>CAP. IV</span></div>
-          <div class="kv">
-            <div class="row"><span>Cuenca / Zona A</span><b>${esc(a.cuenca||'—')}${a.area?' · '+esc(a.area):''}</b></div>
-            <div class="row"><span>Cuenca / Zona B</span><b>${esc(b.cuenca||'—')}${b.area?' · '+esc(b.area):''}</b></div>
-            ${a.empresa?`<div class="row"><span>Operadora A</span><b>${esc(a.empresa)}</b></div>`:''}
-            ${b.empresa?`<div class="row"><span>Operadora B</span><b>${esc(b.empresa)}</b></div>`:''}
-          </div>
-          <div class="prod-foot" style="margin-top:8px">
-            <b>Lectura de escala real:</b><br>
-            Ambas barras comparten el mismo eje desde <b>0</b> para reflejar la diferencia real de volumen entre <b>${esc(a.name)}</b> y <b>${esc(b.name)}</b>.<br><br>
-            En <b>Pozos</b> se listan los líderes del ranking nacional/regional de Capítulo IV para mantener respuesta inmediata.
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
+  return `<div class="scada-compare">
+    <div class="stat-title"><b>COMPARATIVA DIRECTA · ${esc(typeLabel)}</b><span>DATOS ${esc(data.periodo?.label||'')}</span></div>
+    <div class="scada-compare-head"><select onchange="abType=this.value;abItemA='';abItemB='';paintEstadisticas()"><option value="areas"${safeType==='areas'?' selected':''}>Áreas / Yacimientos</option><option value="empresas"${safeType==='empresas'?' selected':''}>Operadoras</option><option value="pozos"${safeType==='pozos'?' selected':''}>Producción de Pozos</option><option value="ductos"${safeType==='ductos'?' selected':''}>Oleoductos</option></select><select onchange="abItemA=this.value;paintEstadisticas()">${optsA}</select><select onchange="abItemB=this.value;paintEstadisticas()">${optsB}</select></div>
+    <div class="scada-ab"><div class="scada-ab-card a"><small>A · ${esc(a.name)}</small><strong>${formatNum(a.val)}</strong><span>${esc(a.unit)} · ${esc(a.extra||'')}</span></div><div class="scada-ab-card b"><small>B · ${esc(b.name)}</small><strong>${formatNum(b.val)}</strong><span>${esc(b.unit)} · ${esc(b.extra||'')}</span></div><div class="scada-ab-card d"><small>BRECHA REAL</small><strong>${formatNum(diff)}</strong><span>${esc(a.unit)} · Ratio ${ratio}x · Lidera ${esc(leader)}</span></div></div>
+    <div class="scada-compare-bars"><div class="scada-mini"><b>A · ${esc(a.name)}</b><div class="bar-track"><div class="bar-fill" style="width:${pa.toFixed(1)}%"></div></div></div><div class="scada-mini"><b>B · ${esc(b.name)}</b><div class="bar-track"><div class="bar-fill a" style="width:${pb.toFixed(1)}%"></div></div></div></div>
+  </div>`;
 }
 
 function renderBarsHtml(items,labelKey,valKey,unitSuffix,fillClass,limit=12,subFn=null){
@@ -1855,6 +1842,31 @@ function setStatsFluid(mode){statsFluid=mode==='gas'?'gas':'oil';paintEstadistic
 function setStatsScope(c,prov){statsCuenca=c;statsProvincia=prov||'';loadEstadisticasData()}
 function onStatsMonthChange(val){statsMonth=String(val||'').trim();loadEstadisticasData()}
 
+function renderDonutHtml(items,labelKey,valKey,unitSuffix,limit=8){
+  const sorted=sortRankingDesc(items,valKey).filter(x=>Number(x[valKey])>0);
+  if(!sorted.length)return '<div class="loading">Sin datos disponibles.</div>';
+  const top=sorted.slice(0,limit), total=sorted.reduce((a,x)=>a+(Number(x[valKey])||0),0)||1;
+  const colors=['#22d3ee','#34d399','#fbbf24','#fb923c','#a78bfa','#60a5fa','#f472b6','#94a3b8','#10b981'];
+  let acc=0,stops=[];
+  top.forEach((x,i)=>{const pct=(Number(x[valKey])||0)/total*100;stops.push(`${colors[i%colors.length]} ${acc.toFixed(2)}% ${(acc+pct).toFixed(2)}%`);acc+=pct;});
+  if(acc<100)stops.push(`#183140 ${acc.toFixed(2)}% 100%`);
+  const legend=top.map((x,i)=>{const v=Number(x[valKey])||0,p=v/total*100;return `<div class="donut-row"><i style="background:${colors[i%colors.length]}"></i><b title="${esc(x[labelKey])}">${i+1}. ${esc(x[labelKey])}</b><span>${formatNum(v)} ${esc(unitSuffix)} · ${formatNum(p)}%</span></div>`}).join('');
+  return `<div class="donut-wrap"><div class="donut" style="background:conic-gradient(${stops.join(',')})"><div class="donut-center"><b>${formatNum(total)}</b><span>${esc(unitSuffix)} · TOP ${top.length}</span></div></div><div class="donut-legend">${legend}</div></div>`;
+}
+
+function renderControlCircle(items,labelKey,valKey,unit,title,accent='#22d3ee',period=''){
+  const clean=sortRankingDesc(items,valKey).filter(x=>Number(x[valKey])>0), top=clean.slice(0,7);
+  if(!clean.length)return `<div class="control-card"><div class="control-head"><b>${esc(title)}</b><em>${esc(period)}</em></div><div class="loading">SIN DATOS PARA ESTE CORTE</div></div>`;
+  const total=clean.reduce((a,x)=>a+(Number(x[valKey])||0),0)||1;
+  const colors=[accent,'#34d399','#fbbf24','#fb923c','#a78bfa','#60a5fa','#f472b6','#94a3b8'];
+  let acc=0,st=[]; top.forEach((x,i)=>{let pct=(Number(x[valKey])||0)/total*100;st.push(`${colors[i%colors.length]} ${acc.toFixed(2)}% ${(acc+pct).toFixed(2)}%`);acc+=pct}); if(acc<100)st.push(`#173343 ${acc.toFixed(2)}% 100%`);
+  const rows=top.map((x,i)=>{const v=Number(x[valKey])||0,p=v/total*100;return `<div class="control-row" style="--rc:${colors[i%colors.length]}"><span class="rank">${i+1}</span><span class="nm" title="${esc(x[labelKey])}">${esc(x[labelKey])}</span><span class="control-track"><span class="control-fill" style="display:block;width:${Math.max(2,p).toFixed(1)}%"></span></span><span class="val">${formatNum(v)}</span></div>`}).join('');
+  return `<div class="control-card"><div class="control-head"><b>${esc(title)}</b><em>DATOS ${esc(period)}</em></div><div class="control-body"><div class="control-ring" style="background:conic-gradient(${st.join(',')})"><div class="control-ring-center"><strong>${formatNum(total)}</strong><small>${esc(unit)}</small><i>TOP ${top.length}</i></div></div><div><div class="control-list">${rows}</div>${clean.length>7?`<div class="control-more">+ ${clean.length-7} registros adicionales</div>`:''}</div></div></div>`;
+}
+function renderControlKpis(data){
+  const p=data.periodo?.label||'—',m=data.resumen_mes||{};
+  return `<div class="ctrl-kpis"><div class="ctrl-kpi" style="--kc:#22d3ee"><small>Petróleo · ${esc(p)}</small><strong>${formatNum(m.petroleo_mbbl_d||0)}</strong><span>Mbbl/d</span></div><div class="ctrl-kpi" style="--kc:#a78bfa"><small>Gas · ${esc(p)}</small><strong>${formatNum(m.gas_miles_m3||0)}</strong><span>MMm³/d</span></div><div class="ctrl-kpi" style="--kc:#34d399"><small>Período de datos</small><strong>${esc(p)}</strong><span>AUTODETECTADO DEL CSV</span></div><div class="ctrl-kpi" style="--kc:#fbbf24"><small>Origen</small><strong>NEUQUÉN</strong><span>CORTE OFICIAL LOCAL</span></div></div>`;
+}
 function paintEstadisticas(){
   if(current!=='estadisticas')return;
   const scope=statsScopeKey();
@@ -1964,7 +1976,9 @@ function paintEstadisticas(){
       <div class="metric"><span>GAS (${esc(activeData.periodo.label)})</span><strong>${formatNum(m.gas_miles_m3)}</strong><small>miles m³/mes (Mm³)</small>${fmtDelta(cmp.pct_gas,gasDiffStr,cmp.periodo_anterior)}</div>
       <div class="metric"><span>POZOS ACTIVOS</span><strong>${formatNum(isGas?(m.pozos_con_gas??m.pozos_con_petroleo):m.pozos_con_petroleo)}</strong><small>con prod. ${isGas?'gas':'oil'} &gt; 0</small><small class="delta-flat">Días del mes: ${esc(activeData.periodo.dias)}</small></div>
     </div>
-    ${renderCompareABHtml(activeData,isGas)}
+    ${renderControlKpis(activeData)}
+    ${(emps.length===1 && /^(SIN DATO|OTRAS OPERADORAS)$/i.test(String(emps[0].empresa||''))) ? `<div class="banner"><b>PRODUCCIÓN OFICIAL · ${isGas?'GAS':'PETRÓLEO'} · ${esc(activeData.periodo.label)}</b><small>Comparativa de operadoras oculta: el corte cargado aporta producción por área, no distribución completa por operadora.</small></div>` : renderCompareABHtml(activeData,isGas)}
+    ${(activeData.serie_12m||[]).length>1 ? `
     <div class="chart-card">
       <div class="stat-title"><b>EVOLUCIÓN ÚLTIMOS ${(activeData.serie_12m||[]).length} MESES · ${isGas?'GAS (Mm³)':'PETRÓLEO (Mbbl/d)'} · PERÍODO ${esc(activeData.periodo.label)}</b><span>VERDE = SUBIÓ · ROJO = BAJÓ</span></div>
       ${renderSerie12mSvg(activeData.serie_12m||[],isGas)}
@@ -1998,10 +2012,10 @@ function paintEstadisticas(){
         </table>
       </div>` : ''}
     </div>
-    <div class="stats-grid">
-      <div class="stats-panel"><div class="stat-title"><b>TOP ÁREAS (${isGas?'GAS':'OIL'})</b><span>${esc(areaUnit)}</span></div>${renderBarsHtml(areas,'area',areaValKey,areaUnit,isGas?'g':'',12)}</div>
-      <div class="stats-panel"><div class="stat-title"><b>TOP OPERADORAS (${isGas?'GAS':'OIL'})</b><span>${esc(areaUnit)}</span></div>${renderBarsHtml(emps,'empresa',areaValKey,areaUnit,'a',12)}</div>
-      <div class="stats-panel"><div class="stat-title"><b>TOP POZOS (${isGas?'GAS':'OIL'})</b><span>${esc(pozoUnit)}</span></div>${renderBarsHtml(pozos,'sigla',pozoValKey,pozoUnit,isGas?'g':'',12,p=>`${p.empresa} · ${p.area}`)}</div>
+    ` : `<div class="single-period-note">HISTÓRICO MENSUAL · Se mostrará automáticamente cuando el CSV contenga más de un mes.</div>`}
+    <div class="control-circles">
+      ${renderControlCircle(areas,'area',areaValKey,areaUnit,`ÁREAS · ${isGas?'GAS':'PETRÓLEO'}`,isGas?'#a78bfa':'#22d3ee',activeData.periodo.label)}
+      ${renderControlCircle(emps,'empresa',areaValKey,areaUnit,`OPERADORAS · ${isGas?'GAS':'PETRÓLEO'}`,isGas?'#60a5fa':'#fbbf24',activeData.periodo.label)}
     </div>
     <div class="prod-foot">Fuente: ${esc(activeData.fuente_serie||activeData.recurso||'Capítulo IV')} · Actualización: ${esc(stamp(activeData.fecha_actualizacion))}</div>
   `;
