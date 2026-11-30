@@ -668,7 +668,7 @@ function initMap(){
     const items = window._currentRenderItems || [];
     if(!items.length || !ev || !ev.latlng) return;
     const clickPt = map.latLngToLayerPoint(ev.latlng);
-    let best = null, bestDist = 36;
+    let best = null, bestDist = 44;
     for(const f of items){
       const c = extractLatLon(f.geometry, f.properties || {});
       if(!c) continue;
@@ -721,6 +721,7 @@ async function toggleMainViirsLayer(){
     } else {
       mainHeatGroup.clearLayers();
       L.circle([c.lat, c.lon], {
+        interactive:false,
         radius: 1500,
         color: '#ff9f1c',
         weight: 2,
@@ -775,6 +776,7 @@ function paintHeatOnGroup(targetGroup, heatData, lat, lon, label='Instalación',
 
   const radioKm=Number(heatData.radio_km)||15;
   L.circle([lat,lon],{
+    interactive:false,
     radius:radioKm*1000,
     color:'#ff9f1c',
     weight:1.2,
@@ -792,6 +794,7 @@ function paintHeatOnGroup(targetGroup, heatData, lat, lon, label='Instalación',
     const radHalo=Math.min(1200,Math.max(380,320+(Number(f.frp_mw)||0)*18));
 
     L.circle([fLat,fLon],{
+      interactive:false,
       radius:radHalo,
       color:col,
       weight:1.2,
@@ -1111,7 +1114,12 @@ async function loadSatelitePanel(coords){
     }
 
     if(h&&hSeq===heatSeq){
-      if(mainHeatGroup)paintHeatOnGroup(mainHeatGroup,h,coords.lat,coords.lon,label,'7d');
+      if(mainHeatGroup){
+        paintHeatOnGroup(mainHeatGroup,h,coords.lat,coords.lon,label,'7d');
+        if(groupLayer && groupLayer.eachLayer){
+          groupLayer.eachLayer(layer=>{ try{ if(layer.bringToFront) layer.bringToFront(); }catch(_){} });
+        }
+      }
       if(satMiniMap&&satHeatGroup&&$('satPopup')?.classList.contains('open')){
         paintHeatOnGroup(satHeatGroup,h,coords.lat,coords.lon,label,satHeatMode);
         paintFirmsSummaryCard(h,satHeatMode);
@@ -1819,13 +1827,29 @@ function formatNum(v){return Number(v).toLocaleString('es-AR',{maximumFractionDi
 function stamp(v){if(!v)return'Sin dato';const d=new Date(v);return isNaN(d)?String(v):d.toLocaleString('es-AR')}
 
 async function show(f){
+  // En el visor operativo de Neuquen, el menu debe permanecer fijo.
+  // Renderizamos la ficha en un contenedor secundario en vez de reemplazar #detail.
+  const detailRoot=$('detail');
+  const visorActivo=current==='locaciones' && document.getElementById('visorNqnOp');
+  let detailTarget=detailRoot;
+  if(visorActivo){
+    let slot=document.getElementById('visorNqnElementoDetalle');
+    if(!slot){
+      slot=document.createElement('div');
+      slot.id='visorNqnElementoDetalle';
+      slot.style.cssText='margin-top:12px;border-top:1px solid #183449;padding-top:10px;';
+      detailRoot.appendChild(slot);
+    }
+    detailTarget=slot;
+  }
+  const setDetailHtml=html=>{ detailTarget.innerHTML=html; };
   const p={...props(f)},t=titleOf(p),sub=[p.ID_NQN,p.ID_INST,p.ID_DUCTO,p.LOC_ID,p.CAPA].filter(Boolean).join(' · ');
   const coords=resolveNeuquenCoordsOrFallback(f.geometry,p);
   const satHtml=satBlockHtml(coords,t);
 
   if(current==='areas'){
     const keys=[['ID Neuquén',p.ID_NQN],['Nombre',p.NOMBRE],['Bloque',p.BLOQUE],['Tipo de área',p.TIPO_AREA||p.TIPO],['Titular',p.TITULAR],['Operador',p.OPERADOR],['Superficie legal',p.SUP_LEGAL||p.SUPERFICIE],['Participación',p.PARTICIPACION||p.PARTICIPAC],['Tipo de contrato',p.TIPO_CONTRATO||p.TIPO_CONTR],['Norma legal',p.NORMA_LEGAL||p.NORMA_LEGA],['Inicio contrato',p.INICIO_CONTRATO||p.INI_CONTRA],['Fin contrato',p.FIN_CONTRATO||p.FIN_CONTRA],['Mensura',p.MENSURA],['Observaciones',p.OBSERVACIONES||p.OBSERVA]];
-    $('detail').innerHTML=`<div class="banner"><b>${esc(t)}</b><small>${esc(sub||'ÁREA GIS · NEUQUÉN')}</small></div><div class="kv">${keys.map(x=>row(...x)).join('')}</div>${satHtml}<div id="areaProd" class="prod"><div class="loading">Consultando producción real del área…</div></div>`;
+    setDetailHtml(`<div class="banner"><b>${esc(t)}</b><small>${esc(sub||'ÁREA GIS · NEUQUÉN')}</small></div><div class="kv">${keys.map(x=>row(...x)).join('')}</div>${satHtml}<div id="areaProd" class="prod"><div class="loading">Consultando producción real del área…</div></div>`);
     await Promise.all([loadArea(p.NOMBRE||p.AREA||p.BLOQUE||t),loadSatelitePanel(coords)]);
     return;
   }
@@ -1854,7 +1878,7 @@ async function show(f){
       ['Cap. compresión',p.CAP_COMPRE],
       ['Sistema venteo',p.SISTEMA_VE||p.VENTEO]
     ];
-    $('detail').innerHTML=`<div class="banner"><b>${esc(t)}</b><small>${esc(sub||'PLANTA / INSTALACIÓN · NEUQUÉN')}</small></div><div class="metrics" style="margin-bottom:10px"><div class="metric"><span>TIPO</span><strong class="c" title="${esc(tipo)}">${esc(tipo)}</strong></div><div class="metric"><span>OPERADOR</span><strong title="${esc(oper)}">${esc(oper)}</strong></div><div class="metric"><span>ÁREA</span><strong class="a" title="${esc(areaName||'Sin dato')}">${esc(areaName||'Sin dato')}</strong></div></div><div class="kv">${camposPlantas.map(x=>row(...x)).join('')}</div>${satHtml}${areaName?`<div id="areaProd" class="prod"><div class="loading">Consultando producción real del área ${esc(areaName)}…</div></div>`:''}`;
+    setDetailHtml(`<div class="banner"><b>${esc(t)}</b><small>${esc(sub||'PLANTA / INSTALACIÓN · NEUQUÉN')}</small></div><div class="metrics" style="margin-bottom:10px"><div class="metric"><span>TIPO</span><strong class="c" title="${esc(tipo)}">${esc(tipo)}</strong></div><div class="metric"><span>OPERADOR</span><strong title="${esc(oper)}">${esc(oper)}</strong></div><div class="metric"><span>ÁREA</span><strong class="a" title="${esc(areaName||'Sin dato')}">${esc(areaName||'Sin dato')}</strong></div></div><div class="kv">${camposPlantas.map(x=>row(...x)).join('')}</div>${satHtml}${areaName?`<div id="areaProd" class="prod"><div class="loading">Consultando producción real del área ${esc(areaName)}…</div></div>`:''}`);
     await Promise.all([areaName?loadArea(areaName):Promise.resolve(),loadSatelitePanel(coords)]);
     return;
   }
@@ -1862,16 +1886,15 @@ async function show(f){
     const desde=p.DESDE||p.ORIGEN||'',hasta=p.HASTA||p.DESTINO||'',recibe=p.RECIBE_DE||p.RECIBE||'',entrega=p.ENTREGA_A||p.ENTREGA||'';
     const diam=p.DIAMETRO||p.DIAM||'',esp=p.ESPESOR||p.ESP||'',mat=p.MATERIAL||p.MAT||'',tend=p.TENDIDO||'',prof=p.PROFUNDIDAD||p.PROF||'';
     const allEntries=Object.entries(p).filter(([,v])=>v!==null&&v!==''&&String(v).trim()!==''&&String(v).trim()!=='0');
-    $('detail').innerHTML=`<div class="banner"><b>${esc(t)}</b><small>${esc(sub||'DUCTO / LÍNEA · GIS NEUQUÉN')}</small></div><div class="metrics"><div class="metric"><span>OPERADOR</span><strong title="${esc(operatorOf(p)||'Sin dato')}">${esc(operatorOf(p)||'Sin dato')}</strong><small>${esc(p.CAPA||'')}</small></div><div class="metric"><span>FLUIDO</span><strong class="c">${esc(p.FLUIDO||'Sin dato')}</strong><small>${esc(p.TIPO||'Sin dato')}</small></div><div class="metric"><span>DIÁMETRO / ESP.</span><strong class="a">${esc(diam||'—')}</strong><small>${esc(esp?('Esp: '+esp):'Sin espesor')}</small></div></div>${(desde||hasta||recibe||entrega)?`<div class="route-box">${(desde||hasta)?`<div><span>RECORRIDO</span><b>${esc(desde||'—')} → ${esc(hasta||'—')}</b></div>`:''}${(recibe||entrega)?`<div><span>CONEXIÓN</span><b>${esc(recibe||'—')} → ${esc(entrega||'—')}</b></div>`:''}</div>`:''}${satHtml}<div class="duct-grid">${[row('Concesión',p.CONCESION),row('Otorgado',p.OTORGADO),row('Tramo',p.TRAMO),row('Material',mat),row('Tendido',tend),row('Profundidad',prof),row('Rev. exterior',p.REVESTIMIENTO_EXTERIOR||p.REV_EXT),row('Rev. interior',p.REVESTIMIENTO_INTERIOR||p.REV_INT),row('Estado',p.ESTADO),row('Longitud (m)',p.LONGITUD_M||p.LARGO||p.LONGITUD)].join('')}</div><div class="prod" style="margin-top:10px"><div class="prod-head"><b>TODOS LOS CAMPOS (${allEntries.length})</b><span>GIS OFICIAL</span></div><div class="kv">${allEntries.map(([k,v])=>row(k,v)).join('')}</div></div>`;
+    setDetailHtml(`<div class="banner"><b>${esc(t)}</b><small>${esc(sub||'DUCTO / LÍNEA · GIS NEUQUÉN')}</small></div><div class="metrics"><div class="metric"><span>OPERADOR</span><strong title="${esc(operatorOf(p)||'Sin dato')}">${esc(operatorOf(p)||'Sin dato')}</strong><small>${esc(p.CAPA||'')}</small></div><div class="metric"><span>FLUIDO</span><strong class="c">${esc(p.FLUIDO||'Sin dato')}</strong><small>${esc(p.TIPO||'Sin dato')}</small></div><div class="metric"><span>DIÁMETRO / ESP.</span><strong class="a">${esc(diam||'—')}</strong><small>${esc(esp?('Esp: '+esp):'Sin espesor')}</small></div></div>${(desde||hasta||recibe||entrega)?`<div class="route-box">${(desde||hasta)?`<div><span>RECORRIDO</span><b>${esc(desde||'—')} → ${esc(hasta||'—')}</b></div>`:''}${(recibe||entrega)?`<div><span>CONEXIÓN</span><b>${esc(recibe||'—')} → ${esc(entrega||'—')}</b></div>`:''}</div>`:''}${satHtml}<div class="duct-grid">${[row('Concesión',p.CONCESION),row('Otorgado',p.OTORGADO),row('Tramo',p.TRAMO),row('Material',mat),row('Tendido',tend),row('Profundidad',prof),row('Rev. exterior',p.REVESTIMIENTO_EXTERIOR||p.REV_EXT),row('Rev. interior',p.REVESTIMIENTO_INTERIOR||p.REV_INT),row('Estado',p.ESTADO),row('Longitud (m)',p.LONGITUD_M||p.LARGO||p.LONGITUD)].join('')}</div><div class="prod" style="margin-top:10px"><div class="prod-head"><b>TODOS LOS CAMPOS (${allEntries.length})</b><span>GIS OFICIAL</span></div><div class="kv">${allEntries.map(([k,v])=>row(k,v)).join('')}</div></div>`);
     await loadSatelitePanel(coords);
     return;
   }
   if(wellMode){showWell(p,coords);return}
   let entries=Object.entries(p).filter(([,v])=>v!==null&&v!==''&&String(v).trim()!=='');
-  $('detail').innerHTML=`<div class="banner"><b>${esc(t)}</b><small>${esc(sub||'GIS · NEUQUÉN')}</small></div><div class="kv">${entries.map(([k,v])=>row(k,v)).join('')}</div>${satHtml}`;
+  setDetailHtml(`<div class="banner"><b>${esc(t)}</b><small>${esc(sub||'GIS · NEUQUÉN')}</small></div><div class="kv">${entries.map(([k,v])=>row(k,v)).join('')}</div>${satHtml}`);
   await loadSatelitePanel(coords);
 }
-
 async function loadArea(name){const box=$('areaProd');if(!box)return;try{const r=await fetch(API+'/api/produccion/areas?area='+encodeURIComponent(name),{cache:'no-store'}),j=await r.json();if(!r.ok||!j.ok)throw Error(j.error||'Error');const a=j.area;if(!a||!a.periodo){box.innerHTML='<div class="loading">Sin declaraciones asociadas a esta área.</div>';return}box.innerHTML=`<div class="prod-head"><b>PRODUCCIÓN DEL ÁREA</b><span>${esc(a.periodo)}</span></div><div class="metrics"><div class="metric"><span>PETRÓLEO</span><strong class="c">${formatNum(a.petroleo_m3)}</strong><small>m³/mes</small></div><div class="metric"><span>GAS</span><strong>${formatNum(a.gas_miles_m3)}</strong><small>miles m³/mes</small></div><div class="metric"><span>AGUA</span><strong>${formatNum(a.agua_m3)}</strong><small>m³/mes</small></div></div><div class="prod-foot"><b>${formatNum(a.cantidad_pozos)} pozos incluidos</b><br>Operadora/s: ${esc((a.empresas||[]).join(', ')||'Sin dato')}<br>Actualización de fuente: ${esc(stamp(a.fecha_actualizacion))}<br>Fuente: ${esc(a.fuente||j.recurso||'Capítulo IV')}</div>`}catch(e){if(box)box.innerHTML='<div class="loading err">'+esc(e.message)+'</div>'}}
 
 async function showWell(p,coords=null){
@@ -4811,19 +4834,59 @@ function llenarAreasVisorNqnV30(){
   const names=new Set();for(const key of ['areas','pozos','loc','plantas'])for(const r of window._visorNqnData[key]||[]){if(opKey&&visorNqnOp(r)!==opKey)continue;const a=visorNqnArea(r);if(a)names.add(a);}
   sel.innerHTML='<option value="">Todas las áreas / yacimientos</option>'+[...names].sort((a,b)=>a.localeCompare(b,'es')).map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('');
 }
-function coincideAreaVisorV30(r,area){if(!area)return true;return visorNqnArea(r).toUpperCase()===String(area).toUpperCase();}
+function visorNqnNormAreaV102(v){
+  return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+}
+function visorNqnAreaBaseV105(v){
+  let x=visorNqnNormAreaV102(v);
+  // Los pozos suelen agregar numero y clase al nombre del yacimiento: 1021(h), 18, etc.
+  x=x.replace(/\s+\d+[A-Z]*\s*H?$/,'').trim();
+  return x;
+}
+function coincideAreaVisorV30(r,area){
+  if(!area)return true;
+  const a=visorNqnNormAreaV102(area), b=visorNqnNormAreaV102(visorNqnArea(r));
+  const ab=visorNqnAreaBaseV105(area), bb=visorNqnAreaBaseV105(visorNqnArea(r));
+  if(!a||!b)return false;
+  return a===b || a.includes(b) || b.includes(a) || (ab&&bb&&(ab===bb||ab.includes(bb)||bb.includes(ab)));
+}
+function visorNqnGeomV102(row){
+  const f=visorNqnFeature(row);
+  if(!f||!f.geometry)return null;
+  if(typeof cuyoNormalizeGeom==='function'){
+    try{return cuyoNormalizeGeom(f.geometry)||f.geometry}catch(_){}
+  }
+  return f.geometry;
+}
 function actualizarVisorNqnV30(){
   if(current!=='locaciones')return;visorNqnClearLayers();
   const opKey=$('visorNqnOp')?.value||'',area=$('visorNqnArea')?.value||'';
   if(!opKey){if(map)map.setView([-38.75,-69.55],8);const st=$('visorNqnStatus');if(st)st.textContent='Mapa limpio · elegí una operadora para comenzar.';return;}
   const enabled=id=>!!$(id)?.checked,bounds=[];
   const paintPoints=(rows,group,color,radius,label)=>{for(const r of rows){if(visorNqnOp(r)!==opKey||!coincideAreaVisorV30(r,area))continue;const f=visorNqnFeature(r),c=extractLatLon(f.geometry,r);if(!c)continue;const nm=r.WELL_NAME||r.INSTALACIO||r.NOMBRE||r.LOC_NOMBRE||r.SIGLA||label;L.circleMarker([c.lat,c.lon],{radius,color:'#071018',weight:1.4,fillColor:color,fillOpacity:.92}).bindTooltip(`${esc(label)} · ${esc(nm)}<br>${esc(visorNqnArea(r)||'Sin área/yacimiento')}`,{sticky:true}).on('click',()=>show(f)).addTo(group);bounds.push([c.lat,c.lon]);}}
-  if(enabled('visorChkAreas'))for(const r of window._visorNqnData.areas||[]){if(visorNqnOp(r)!==opKey||!coincideAreaVisorV30(r,area))continue;const f=visorNqnFeature(r);if(!f.geometry)continue;const gj=L.geoJSON(f,{style:{color:'#24d6d0',weight:2.5,fillColor:'#24d6d0',fillOpacity:.08}}).bindTooltip('ÁREA · '+esc(r.NOMBRE||r.AREA||r.AREA_LEGAL||'Área')).on('click',()=>show(f)).addTo(window._visorNqnLayers.areas);if(gj.getBounds().isValid()){bounds.push(gj.getBounds().getSouthWest(),gj.getBounds().getNorthEast());}}
+  let areasDibujadas=0;
+  if(enabled('visorChkAreas')){
+    const areaRenderer=L.svg({padding:0.5});
+    for(const r of window._visorNqnData.areas||[]){
+      const areaOk=coincideAreaVisorV30(r,area);
+      const opOk=visorNqnOp(r)===opKey;
+      // Con area elegida manda el nombre del area; sin area elegida manda la operadora.
+      if(area ? !areaOk : !opOk)continue;
+      const geom=visorNqnGeomV102(r);if(!geom)continue;
+      const gt=String(geom.type||'');
+      if(!['Polygon','MultiPolygon','GeometryCollection'].includes(gt))continue;
+      const f=visorNqnFeature(r);f.geometry=geom;
+      const gj=L.geoJSON(f,{renderer:areaRenderer,interactive:false,style:{color:'#f4b544',weight:2.2,opacity:.9,fillColor:'#f4b544',fillOpacity:.08}}).addTo(window._visorNqnLayers.areas);
+      if(gj.bringToBack)gj.bringToBack();
+      if(gj.getBounds().isValid()){bounds.push(gj.getBounds().getSouthWest(),gj.getBounds().getNorthEast());areasDibujadas++;}
+    }
+  }
   if(enabled('visorChkPozos'))paintPoints(window._visorNqnData.pozos,window._visorNqnLayers.pozos,'#31d67b',3,'POZO');
-  if(enabled('visorChkLoc'))paintPoints(window._visorNqnData.loc,window._visorNqnLayers.loc,'#f4b544',6,'ACTIVO / LOCACIÓN');
+  if(enabled('visorChkLoc'))paintPoints(window._visorNqnData.loc,window._visorNqnLayers.loc,'#24d6d0',6,'ACTIVO / LOCACIÓN');
   if(enabled('visorChkPlantas'))paintPoints(window._visorNqnData.plantas,window._visorNqnLayers.plantas,'#a66cff',5,'PLANTA');
-  map.setView([-38.75,-69.55],8);
-  const st=$('visorNqnStatus');if(st)st.textContent=area?`Vista: ${area}`:'Vista de infraestructura de la operadora seleccionada.';
+  if(bounds.length)map.fitBounds(L.latLngBounds(bounds),{padding:[35,35],maxZoom:12});
+  else map.setView([-38.75,-69.55],8);
+  const st=$('visorNqnStatus');if(st)st.innerHTML=(area?`Vista: ${esc(area)}`:'Vista de infraestructura de la operadora seleccionada.')+(enabled('visorChkAreas')?` · Áreas dibujadas: ${areasDibujadas}`:'');
 }
 function onVisorOperadoraV30(){llenarAreasVisorNqnV30();actualizarVisorNqnV30();}
 function limpiarVisorNqnV30(){if($('visorNqnOp'))$('visorNqnOp').value='';if($('visorNqnArea'))$('visorNqnArea').innerHTML='<option value="">Todas las áreas / yacimientos</option>';visorNqnClearLayers();visorNqnClearForeignLayersV31();if(map){map.closePopup();map.setView([-38.75,-69.55],8);}const st=$('visorNqnStatus');if(st)st.textContent='Mapa limpio · elegí una operadora para comenzar.';}
@@ -4832,7 +4895,7 @@ function configurarVisorNqnV30(){
   visorNqnClearForeignLayersV31();
   setTimeout(visorNqnClearForeignLayersV31,260);
   const card=$('localCortesCard');if(card)card.style.display='none';if(groupLayer)groupLayer.clearLayers();
-  $('detail').innerHTML=`<div class="banner"><b>VISOR OPERATIVO · ACTIVOS Y LOCACIONES</b><small>OPERADORA → ÁREA/YACIMIENTO → INFRAESTRUCTURA</small></div><div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><select id="visorNqnOp" onchange="onVisorOperadoraV30()"><option value="">Cargando operadoras…</option></select><select id="visorNqnArea" onchange="actualizarVisorNqnV30()"><option value="">Todas las áreas / yacimientos</option></select></div><div class="legend-bar"><label><input id="visorChkAreas" type="checkbox" checked onchange="actualizarVisorNqnV30()"> ÁREAS</label><label><input id="visorChkPozos" type="checkbox" checked onchange="actualizarVisorNqnV30()"> POZOS</label><label><input id="visorChkLoc" type="checkbox" checked onchange="actualizarVisorNqnV30()"> ACTIVOS</label><label><input id="visorChkPlantas" type="checkbox" onchange="actualizarVisorNqnV30()"> PLANTAS</label></div><div style="margin:10px 0"><button class="back-btn" onclick="limpiarVisorNqnV30()">LIMPIAR MAPA</button></div><div id="visorNqnStatus" class="loading">Mapa limpio · elegí una operadora para comenzar.</div>`;
+  $('detail').innerHTML=`<div class="banner"><b>VISOR OPERATIVO · ACTIVOS Y LOCACIONES</b><small>OPERADORA → ÁREA/YACIMIENTO → INFRAESTRUCTURA</small></div><div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><select id="visorNqnOp" onchange="onVisorOperadoraV30()"><option value="">Cargando operadoras…</option></select><select id="visorNqnArea" onchange="actualizarVisorNqnV30()"><option value="">Todas las áreas / yacimientos</option></select></div><div class="legend-bar"><label><input id="visorChkAreas" type="checkbox" checked onchange="actualizarVisorNqnV30()"> ÁREAS</label><label><input id="visorChkPozos" type="checkbox" checked onchange="actualizarVisorNqnV30()"> POZOS</label><label><input id="visorChkLoc" type="checkbox" checked onchange="actualizarVisorNqnV30()"> ACTIVOS</label><label><input id="visorChkPlantas" type="checkbox" onchange="actualizarVisorNqnV30()"> PLANTAS</label></div><div style="margin:10px 0"><button class="back-btn" onclick="limpiarVisorNqnV30()">LIMPIAR MAPA</button></div><div id="visorNqnStatus" class="loading">Mapa limpio · elegí una operadora para comenzar.</div><div id="visorNqnElementoDetalle" style="margin-top:12px;border-top:1px solid #183449;padding-top:10px"></div>`;
   cargarVisorNqnV30();
 }
 const _openModuleV30=openModule;
@@ -5605,7 +5668,24 @@ function actualizarCuyo() {
     return;
   }
 
-  const f = k => (d[k] || []).filter(x => cuyoMatch(x, op, a));
+  const f = k => {
+    const list=d[k]||[];
+    // Cuyo: para puntos, si no hay area elegida mostramos todos los registros
+    // con coordenadas de la operadora. Evita perder pozos por diferencias de nombre de area.
+    if(!a && ['pozos','activos','plantas'].includes(k)){
+      const strict=list.filter(x=>!op||cuyoOp(x)===op);
+      if(strict.length) return strict;
+      // Fallback controlado: variantes de razon social/campos del dataset.
+      const opTxt=String($('cuyoOp')?.selectedOptions?.[0]?.textContent||'');
+      const target=normOp(opTxt);
+      return list.filter(x=>{
+        const pr=x?.properties||{};
+        const vals=[mzaOperatorOf(pr),pr.operador,pr.OPERADOR,pr.empresa,pr.EMPRESA,pr.operator,pr.OPERATOR].map(normOp).filter(Boolean);
+        return !target||vals.some(v=>v===target||v.includes(target)||target.includes(v));
+      });
+    }
+    return list.filter(x=>cuyoMatch(x,op,a));
+  };
   const areaNames = cuyoAreasDeOperadora(op);
 
   const areasMatched = (d.areas || []).filter(x => showAllAreas || cuyoAreaPertenece(x, op, a, areaNames));
