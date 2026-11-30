@@ -500,7 +500,7 @@ footer{
     </div>
   </main>
 
-  <footer><span>TERRITORIA ENERGY</span><span>SCADA HMI · NEUQUÉN · MENDOZA · RÍO NEGRO · RES. 319/93</span><span id="foot">SISTEMA LISTO · V97</span></footer>
+  <footer><span>TERRITORIA ENERGY</span><span>SCADA HMI · NEUQUÉN · MENDOZA · RÍO NEGRO · RES. 319/93</span><span id="foot">SISTEMA LISTO · V100</span></footer>
 </div>
 
 <div class="modal" id="modal">
@@ -2164,6 +2164,95 @@ function renderControlKpis(data){
   return `<div class="ctrl-kpis"><div class="ctrl-kpi" style="--kc:#22d3ee"><small>Petróleo · ${esc(p)}</small><strong>${formatNum(m.petroleo_mbbl_d||0)}</strong><span>Mbbl/d</span></div><div class="ctrl-kpi" style="--kc:#a78bfa"><small>Gas · ${esc(p)}</small><strong>${formatNum(m.gas_miles_m3||0)}</strong><span>MMm³/d</span></div><div class="ctrl-kpi" style="--kc:#34d399"><small>Período de datos</small><strong>${esc(p)}</strong><span>AUTODETECTADO DEL CSV</span></div><div class="ctrl-kpi" style="--kc:#fbbf24"><small>Origen</small><strong>NEUQUÉN</strong><span>CORTE OFICIAL LOCAL</span></div></div>`;
 }
 
+function getBasinMonthlySeries(srcObj, valKey){
+  if(!srcObj) return new Map();
+  const map = new Map();
+  const arr = Array.isArray(srcObj.serie_12m) ? srcObj.serie_12m : (Array.isArray(srcObj.mensual) ? srcObj.mensual : []);
+  for(const item of arr){
+    const per = String(item.periodo || '').trim();
+    if(!per) continue;
+    const rawVal = (valKey === 'gas_miles_m3')
+      ? (item.gas_miles_m3 ?? item.gas_mm3 ?? 0)
+      : (item.petroleo_mbbl_d ?? 0);
+    const num = Number(rawVal) || 0;
+    if(num > 0) map.set(per, num);
+  }
+  return map;
+}
+
+function renderCombined3BasinsOilGasChart(data, isGas=false){
+  if(!data || !data.periodo) return '';
+  if(!window._allProvincesStatsCache) ensureNationalProvincesLoaded();
+  const extra = window._allProvincesStatsCache || {};
+
+  const serieMain = Array.isArray(data.serie_12m) ? data.serie_12m : [];
+  if(!serieMain.length) return '';
+
+  const valKey = isGas ? 'gas_miles_m3' : 'petroleo_mbbl_d';
+  const unitLbl = isGas ? 'miles m³' : 'Mbbl/d';
+  const fluidLbl = isGas ? 'GAS' : 'OIL';
+  const colorHex = isGas ? '#f4b544' : '#29c7d9';
+  const colorName = isGas ? 'AMARILLO' : 'CELESTE';
+
+  const nqnMap = getBasinMonthlySeries(extra.nqn, valKey);
+  const cuyMap = getBasinMonthlySeries(extra.cuy, valKey);
+  const rnMap  = getBasinMonthlySeries(extra.rn,  valKey);
+
+  const rows = serieMain.map(m => {
+    const per = String(m.periodo || '');
+    const mainVal = Number(m[valKey]) || 0;
+    const nVal = nqnMap.get(per) ?? (mainVal > 0 ? mainVal : 0);
+    const cVal = cuyMap.get(per) ?? 0;
+    const rVal = rnMap.get(per) ?? 0;
+    const totalVal = (nVal + cVal + rVal) > 0 ? (nVal + cVal + rVal) : mainVal;
+    return { periodo: per, val: totalVal, nVal, cVal, rVal };
+  });
+
+  const maxVal = Math.max(...rows.map(r => r.val), 1) * 1.15;
+  const w = 920, h = 190, padL = 62, padR = 24, padT = 18, padB = 28;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const baseY = padT + plotH;
+
+  const gridLines = [0, 0.5, 1].map(t => {
+    const gy = padT + plotH * (1 - t);
+    const gv = maxVal * t;
+    return `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${w-padR}" y2="${gy.toFixed(1)}" stroke="#1f3545" stroke-dasharray="3 3" stroke-width="1"/>
+      <text x="${padL-8}" y="${(gy+3).toFixed(1)}" fill="#7f9aaa" font-size="9" text-anchor="end">${formatNum(gv)}</text>`;
+  }).join('');
+
+  const pts = rows.map((r, i) => {
+    const x = padL + (rows.length === 1 ? plotW / 2 : (i / (rows.length - 1)) * plotW);
+    const y = baseY - ((Math.max(0, Number(r.val) || 0) / maxVal) * plotH);
+    return { x, y, r };
+  });
+
+  const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+  const markersSvg = pts.map(p =>
+    `<g><title>${esc(p.r.periodo)} · ${fluidLbl} (Cuenca Neuquina, Cuyana y Río Negro): ${formatNum(p.r.val)} ${unitLbl}</title><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${colorHex}" stroke="#071018" stroke-width="1.5"/></g>`
+  ).join('');
+
+  const xLabelsSvg = rows.map((r, i) => {
+    const x = padL + (rows.length === 1 ? plotW / 2 : (i / (rows.length - 1)) * plotW);
+    return `<text x="${x.toFixed(1)}" y="${h-6}" fill="#7f9aaa" font-size="9" text-anchor="middle">${esc(r.periodo)}</text>`;
+  }).join('');
+
+  return `<div class="chart-card" style="margin-top:10px">
+    <div class="stat-title">
+      <b>GRÁFICA ${fluidLbl} · CUENCA NEUQUINA · CUYANA · RÍO NEGRO</b>
+      <span><i class="dot-lg" style="background:${colorHex};margin-right:5px"></i>${colorName} · ${fluidLbl} (${esc(unitLbl)})</span>
+    </div>
+    <div class="chart-wrap">
+      <svg class="chart-svg" style="height:190px" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gráfica ${fluidLbl} Cuenca Neuquina, Cuyana y Río Negro">
+        ${gridLines}
+        <polyline fill="none" stroke="${colorHex}" stroke-width="2.6" points="${poly}"/>
+        ${markersSvg}
+        ${xLabelsSvg}
+      </svg>
+    </div>
+  </div>`;
+}
+
 function renderNationalPanel(data,isGas){
   if(statsCuenca!=='TODAS'||statsProvincia||!data||!data.periodo)return'';
   const m=data.resumen_mes||{};
@@ -2189,7 +2278,7 @@ function renderNationalPanel(data,isGas){
   const matrixHtml=matrix.length?`<table class="nat-matrix"><thead><tr><th>#</th><th>ÁREA</th><th>PRODUCCIÓN</th><th>PART.</th><th>POZOS</th><th>PROD./POZO</th></tr></thead><tbody>${matrix.map((x,i)=>{const v=Number(x[valKey])||0,w=Number(x.pozos_activos)||0;return`<tr><td><span class="nat-rank">${i+1}</span></td><td>${esc(x.area||'SIN ÁREA')}</td><td class="num">${formatNum(v)} ${unit}</td><td class="num">${formatNum(v/shareBase*100)}%</td><td class="num">${w?formatNum(w):'—'}</td><td class="num">${w?formatNum(v/w):'—'}</td></tr>`}).join('')}</tbody></table>`:'<div class="nat-empty">El corte nacional no incluye detalle suficiente por área para esta visualización.</div>';
   const changesHtml=changes.length?`<div class="nat-change-list">${changes.map(x=>{const v=Number(x[changeKey])||0;return`<div class="nat-change"><label>${esc(x.periodo||'Mes')}</label><div class="nat-track"><div class="nat-fill ${v<0?'down':''}" style="width:${Math.max(3,Math.abs(v)/maxAbs*100).toFixed(1)}%"></div></div><em class="${v<0?'down':'up'}">${v>0?'+':''}${formatNum(v)}%</em></div>`}).join('')}</div>`:'<div class="nat-empty">Se mostrará cuando exista variación mensual en la serie cargada.</div>';
   const productivityHtml=productiveAreas.length?renderBarsHtml(productiveAreas,'area','productividad',unit+'/pozo',isGas?'g':'',10,x=>`${formatNum(x.pozos_activos)} pozos activos`):'<div class="nat-empty">Se necesitan pozos activos por área para calcular productividad.</div>';
-  return`<section class="nat-shell">
+  return renderCombined3BasinsOilGasChart(data, isGas) + `<section class="nat-shell">
     <div class="nat-head"><div><b>CONTROL ROOM NACIONAL · TERRITORIA</b><small>Lectura consolidada del período ${esc(data.periodo.label)}. Todos los gráficos se construyen únicamente con los datos disponibles en el corte cargado.</small></div><span class="nat-badge">ARGENTINA · ${isGas?'GAS':'OIL'}</span></div>
     <div class="nat-kpis">
       <div class="nat-kpi"><span>LÍDER POR ÁREA</span><strong>${topArea?esc(topArea.area):'—'}</strong><small>${topArea?formatNum(topArea[valKey])+' '+unit:'Sin desglose'}</small></div>
@@ -2344,27 +2433,31 @@ function renderProvinciasComparativaBlock(data, isGas){
   const rankingProv = getAllProvincesRanking(data, isGas);
   if(!rankingProv.length) return '';
 
-  const unitLbl = isGas ? 'Mm³' : 'Mbbl/d';
+  const unitLbl = isGas ? 'miles m³' : 'Mbbl/d';
   const totAll = rankingProv.reduce((s, x) => s + x.total, 0) || 1;
   const maxVal = Math.max(...rankingProv.map(x => x.total), 1);
 
-  const barsHtml = rankingProv.map((pr, idx) => {
+  const tilesHtml = rankingProv.map((pr, idx) => {
     const pctShare = (pr.total / totAll) * 100;
-    const pctBar = Math.max(3, Math.min(100, (pr.total / maxVal) * 100));
+    const pctBar = Math.max(4, Math.min(100, (pr.total / maxVal) * 100));
+    const colorCls = idx === 0 ? 'c' : (idx === 1 ? 'a' : '');
     const fillCls = idx === 0 ? '' : (idx === 1 ? 'a' : 'g');
-    return `<div class="bar-item" style="margin-bottom:8px">
-      <div class="bar-top">
-        <b>${idx + 1}. ${esc(pr.provincia)}</b>
-        <span>${formatNum(pr.total)} ${esc(unitLbl)} (${formatNum(pctShare)}%)</span>
+    return `<div class="metric" style="padding:10px;border-radius:8px;display:flex;flex-direction:column;justify-content:space-between;min-height:108px">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <span style="margin:0;color:var(--mut);font-size:8.5px;font-weight:800">#${idx + 1} · ${formatNum(pctShare)}%</span>
+          <span style="margin:0;color:var(--c);font-size:8.5px;font-weight:700">${pr.pozos > 0 ? formatNum(pr.pozos) + ' pozos' : esc(unitLbl)}</span>
+        </div>
+        <strong class="${colorCls}" style="margin-top:5px;font-size:12.5px" title="${esc(pr.provincia)}">${esc(pr.provincia)}</strong>
+        <div style="font-size:11px;font-weight:800;color:var(--txt);margin-top:2px">${formatNum(pr.total)} <span style="display:inline;font-size:8.5px;color:var(--mut)">${esc(unitLbl)}</span></div>
       </div>
-      <div class="bar-sub">${pr.pozos > 0 ? formatNum(pr.pozos) + ' pozos activos · ' : ''}Participación: ${formatNum(pctShare)}%</div>
-      <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pctBar.toFixed(1)}%"></div></div>
+      <div class="bar-track" style="margin-top:8px;height:6px"><div class="bar-fill ${fillCls}" style="width:${pctBar.toFixed(1)}%"></div></div>
     </div>`;
   }).join('');
 
   return `<div class="control-card" style="min-height:310px">
-    <div class="control-head"><b>PROVINCIAS · ${isGas ? 'GAS (Mm³)' : 'PETRÓLEO (Mbbl/d)'}</b><em>${rankingProv.length} PROVINCIAS · ${esc(unitLbl)}</em></div>
-    ${barsHtml}
+    <div class="control-head"><b>PROVINCIAS · ${isGas ? 'GAS' : 'PETRÓLEO'}</b><em>${rankingProv.length} PROVINCIAS · ${esc(unitLbl)}</em></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px">${tilesHtml}</div>
   </div>`;
 }
 
