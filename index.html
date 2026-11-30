@@ -4303,14 +4303,34 @@ window._cuyoVisData = { areas: [], pozos: [], activos: [], plantas: [] };
 window._cuyoVisLayers = null;
 window._cuyoDetalleHtml = '';
 
-function cuyoLayers() {
+function cuyoEnsurePanes() {
   initMap();
+  if (!map.getPane('cuyoAreasPane')) {
+    const pA = map.createPane('cuyoAreasPane');
+    pA.style.zIndex = 350;
+  }
+  if (!map.getPane('cuyoPozosPane')) {
+    const pP = map.createPane('cuyoPozosPane');
+    pP.style.zIndex = 450;
+  }
+  if (!map.getPane('cuyoActivosPane')) {
+    const pAc = map.createPane('cuyoActivosPane');
+    pAc.style.zIndex = 460;
+  }
+  if (!map.getPane('cuyoPlantasPane')) {
+    const pPl = map.createPane('cuyoPlantasPane');
+    pPl.style.zIndex = 470;
+  }
+}
+
+function cuyoLayers() {
+  cuyoEnsurePanes();
   if (!window._cuyoVisLayers) {
     window._cuyoVisLayers = {
-      areas: L.layerGroup().addTo(map),
-      pozos: L.layerGroup().addTo(map),
-      activos: L.layerGroup().addTo(map),
-      plantas: L.layerGroup().addTo(map)
+      areas: L.layerGroup({ pane: 'cuyoAreasPane' }).addTo(map),
+      pozos: L.layerGroup({ pane: 'cuyoPozosPane' }).addTo(map),
+      activos: L.layerGroup({ pane: 'cuyoActivosPane' }).addTo(map),
+      plantas: L.layerGroup({ pane: 'cuyoPlantasPane' }).addTo(map)
     };
   }
   return window._cuyoVisLayers;
@@ -4518,20 +4538,22 @@ function cuyoMostrarElemento(f, tag) {
   cuyoRenderDetallePanel();
 }
 
-function cuyoPoints(arr, g, col, rad, tag, b) {
+function cuyoPoints(arr, g, col, rad, tag, b, paneName = 'cuyoPozosPane') {
+  cuyoEnsurePanes();
   let count = 0;
   arr.forEach(f => {
     const c = extractLatLon(f.geometry, f.properties || {});
     if (!c) return;
     count++;
     L.circleMarker([c.lat, c.lon], {
+      pane: paneName,
       radius: rad,
       color: '#071018',
       weight: 1.4,
       fillColor: col,
-      fillOpacity: 0.94
+      fillOpacity: 0.96
     })
-      .bindTooltip(`${esc(tag)} · ${esc(cuyoName(f, tag))}<br>${esc(cuyoArea(f) || 'Sin área/yacimiento')}`, { sticky: true })
+      .bindTooltip(`${esc(tag)} · ${esc(cuyoName(f, tag))}<br>${esc(cuyoArea(f) || 'Sin área/yacimiento')}`, { sticky: true, pane: 'tooltipPane' })
       .on('click', () => cuyoMostrarElemento(f, tag))
       .addTo(g);
     b.push([c.lat, c.lon]);
@@ -4562,7 +4584,8 @@ function actualizarCuyo() {
   const areasMatched = (d.areas || []).filter(x => showAllAreas || cuyoAreaPertenece(x, op, a, areaNames));
   let areasDibujadas = 0;
 
-  const areaSvgRenderer = L.svg({ padding: 0.5 });
+  cuyoEnsurePanes();
+  const areaSvgRenderer = L.svg({ padding: 0.5, pane: 'cuyoAreasPane' });
   if ($('cuyoAreas')?.checked) {
     areasMatched.forEach(x => {
       const gNorm = cuyoNormalizeGeom(x?.geometry);
@@ -4570,17 +4593,11 @@ function actualizarCuyo() {
       areasDibujadas++;
       const featNorm = { ...x, geometry: gNorm };
       const z = L.geoJSON(featNorm, {
+        pane: 'cuyoAreasPane',
         renderer: areaSvgRenderer,
-        style: { color: '#f4b544', weight: 2.6, opacity: 1, fillColor: '#f4b544', fillOpacity: 0.16 }
+        interactive: false,
+        style: { color: '#f4b544', weight: 2.2, opacity: 0.9, fillColor: '#f4b544', fillOpacity: 0.08 }
       })
-        .bindTooltip('ÁREA · ' + esc(cuyoName(x, 'Área')))
-        .on('click', () => {
-          const nom = cuyoArea(x);
-          if (nom && $('cuyoArea')) {
-            $('cuyoArea').value = nom;
-            actualizarCuyo();
-          }
-        })
         .addTo(cuyoLayers().areas);
       if (z.bringToBack) z.bringToBack();
       if (z.getBounds().isValid()) b.push(z.getBounds().getSouthWest(), z.getBounds().getNorthEast());
@@ -4591,9 +4608,9 @@ function actualizarCuyo() {
   const activosSel = f('activos');
   const plantasSel = f('plantas');
 
-  const nPozosMap = $('cuyoPozos')?.checked ? cuyoPoints(pozosSel, cuyoLayers().pozos, '#31d67b', 3.2, 'POZO', b) : 0;
-  const nActivosMap = $('cuyoActivos')?.checked ? cuyoPoints(activosSel, cuyoLayers().activos, '#24d6d0', 6, 'ACTIVO', b) : 0;
-  const nPlantasMap = $('cuyoPlantas')?.checked ? cuyoPoints(plantasSel, cuyoLayers().plantas, '#a66cff', 5, 'PLANTA', b) : 0;
+  const nPozosMap = $('cuyoPozos')?.checked ? cuyoPoints(pozosSel, cuyoLayers().pozos, '#31d67b', 3.4, 'POZO', b, 'cuyoPozosPane') : 0;
+  const nActivosMap = $('cuyoActivos')?.checked ? cuyoPoints(activosSel, cuyoLayers().activos, '#24d6d0', 6, 'ACTIVO', b, 'cuyoActivosPane') : 0;
+  const nPlantasMap = $('cuyoPlantas')?.checked ? cuyoPoints(plantasSel, cuyoLayers().plantas, '#a66cff', 5, 'PLANTA', b, 'cuyoPlantasPane') : 0;
 
   if (b.length) map.fitBounds(L.latLngBounds(b), { padding: [35, 35], maxZoom: 12 });
   else map.setView([-33.15, -68.75], 8);
