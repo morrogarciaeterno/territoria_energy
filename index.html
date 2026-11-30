@@ -572,6 +572,8 @@ function setStatsLayout(isStats){
   if(card) card.style.display = (!isStats && esModuloNeuquenConComparador()) ? '' : 'none';
   const isHiddenFilterMod = ['pozos','locaciones','ductos','plantas','areas','mendozaAreas','mendozaPozos','mendozaDuctos','mendozaPlantas','mendozaActivos'].includes(current);
   $('filterCard').style.display=(isStats || isHiddenFilterMod)?'none':'';
+  const detailCard = $('detail')?.closest('section.card');
+  if(detailCard) detailCard.style.display = (current === 'mendozaDuctos') ? 'none' : '';
   $('detailTitle').textContent=isStats?'TABLERO ESTADÍSTICO · 12 MESES & COMPARATIVA MENSUAL':'DETALLE DEL ELEMENTO';
   if(!isStats&&map)setTimeout(()=>map.invalidateSize(),80);
 }
@@ -603,9 +605,10 @@ async function togglePlotAllDuctos(){
     return;
   }
   try{
-    let ductosFeatures = (current === 'ductos' && Array.isArray(raw) && raw.length) ? raw : [];
+    let ductosFeatures = ((current === 'ductos' || current === 'mendozaDuctos') && Array.isArray(raw) && raw.length) ? raw : [];
     if(!ductosFeatures.length){
-      const r = await fetch(API+'/api/infraestructura?tipo=ductos',{cache:'no-store'});
+      const urlD = current === 'mendozaDuctos' ? (API+'/api/mendoza/ductos?limite=10000') : (API+'/api/infraestructura?tipo=ductos');
+      const r = await fetch(urlD,{cache:'no-store'});
       const j = await r.json();
       if(r.ok && j.ok) ductosFeatures = j.features || [];
     }
@@ -1126,8 +1129,7 @@ async function loadSatelitePanel(coords){
         <div class="row"><span>Nocturnos / FRP máx.</span><b>${h?`${esc(noctCount)} noche · máx. ${formatNum(h.frp_max_mw||0)} MW`:'—'}</b></div>
         ${near?`<div class="row"><span>Foco más cercano</span><b>${esc(near.distancia_km)} km · ${esc(near.satelite||'FIRMS')} (${esc(near.frp_mw)} MW)</b></div>`:''}
       </div>
-      ${s2?.thumbnail?`<img class="sat-thumb" style="cursor:pointer" title="Tocá para ampliar en mapa con zoom" src="${esc(s2.thumbnail)}" alt="Vista previa satelital" loading="lazy" onclick="openSatInternalPopup(${coords.lat},${coords.lon},'${safeLabel}')" onerror="this.style.display='none'">`:''}
-      <button type="button" class="native-cta" onclick="openSatInternalPopup(${coords.lat},${coords.lon},'${safeLabel}')">AMPLIAR EN POPUP INTERNO (FIRMS + CLIMA + ZOOM)</button>
+            <button type="button" class="native-cta" onclick="openSatInternalPopup(${coords.lat},${coords.lon},'${safeLabel}')">AMPLIAR EN POPUP INTERNO (FIRMS + CLIMA + ZOOM)</button>
       <div class="prod-foot">Coordenada: ${coords.lat.toFixed(5)}, ${coords.lon.toFixed(5)} · Focos térmicos VIIRS/MODIS en 15 km</div>
     `;
   }catch(e){
@@ -1366,7 +1368,7 @@ async function openRioNegroDuctos(){
     if(!r.ok||!j.ok)throw Error(j.error||'Sin respuesta');
     raw=j.features||[];
     $('layer').textContent=j.layer||'DUCTOS RES. 319';
-    buildCuencaFilters();renderCuencaLayer(true);
+    window._mzaPlantasVista='none';mzaPlantasFilter='all';buildCuencaFilters();mzaPlantasConfigurarComparador();
   }catch(e){
     if(seq!==rnReqSeq)return;
     $('detail').innerHTML=rnSubtabs('ductos')+'<div class="loading err">'+esc(e.message)+'</div>';
@@ -2432,7 +2434,7 @@ function buildCuencaFilters(){
 }
 
 async function loadMendozaProductionAreas(){
-  current='mendozaAreas';setStatsLayout(false);$('title').textContent='CUENCA CUYANA · ÁREAS PRODUCTIVAS';$('layer').textContent='ÁREAS MENDOZA';
+  current='mendozaAreas';window._mzaAreasVista='none';window._mzaAreasOp='';window._mzaAreasSelIdx='';setStatsLayout(false);$('title').textContent='CUENCA CUYANA · ÁREAS Y CONCESIONES';$('layer').textContent='ÁREAS MENDOZA';
   $('detail').innerHTML=mzaSubtabs('areas')+'<div class="loading">Cargando áreas productivas oficiales…</div>';
   try{
     const r=await fetch(API+'/api/mendoza/produccion-areas?limite=5000',{cache:'no-store'}),j=await r.json();
@@ -2514,6 +2516,7 @@ async function loadMendozaPlantas(){
     }
     raw=j.features||[];$('layer').textContent=j.layer||'INSTALACIONES MENDOZA';
     buildCuencaFilters();renderCuencaLayer(true);
+    mzaPlantasConfigurarComparador();
   }catch(e){
     if(seq!==rnReqSeq || current!=='mendozaPlantas') return;
     const msg = e.name==='AbortError' ? 'Tiempo de espera agotado al consultar plantas de Mendoza.' : e.message;
@@ -2551,9 +2554,17 @@ function renderCuencaLayer(fit, skipInitialDuctosDraw=false){
   const geoItems=list.filter(f=>f.geometry&&f.geometry.type);
   const sinGeo=Math.max(0,list.length-geoItems.length);
   const mzaCanvas=L.canvas({padding:0.5});
-  const shouldDrawGeo = !(current==='mendozaDuctos' && skipInitialDuctosDraw && !op && !q);
+  const shouldDrawGeo = !(current==='mendozaDuctos' && skipInitialDuctosDraw && !op && !q)
+    && !(current==='mendozaPlantas' && (window._mzaPlantasVista==='none' || skipInitialDuctosDraw))
+    && !(current==='mendozaAreas' && (window._mzaAreasVista==='none' || skipInitialDuctosDraw));
 
-  const gj=(shouldDrawGeo && geoItems.length)?L.geoJSON({type:'FeatureCollection',features:geoItems},{
+  const drawGeoItems = (current === 'mendozaAreas' && window._mzaAreasVista === 'single')
+    ? geoItems.filter((_, idx) => {
+        const selF = baseList[Number(window._mzaAreasSelIdx)];
+        return selF && geoItems[idx] === selF;
+      })
+    : geoItems;
+  const gj=(shouldDrawGeo && drawGeoItems.length)?L.geoJSON({type:'FeatureCollection',features:drawGeoItems},{
     renderer:mzaCanvas,
     style:f=>{
       const p=f.properties||{};
@@ -2596,183 +2607,89 @@ function renderCuencaLayer(fit, skipInitialDuctosDraw=false){
     map.fitBounds(gj.getBounds(),{padding:[25,25],maxZoom:['mendozaPozos','rnPozos'].includes(current)?12:10});
   }
 
-  if(current==='rnDuctos'){
-    const nGas=list.filter(f=>/GAS/.test(String(((f.properties||{}).FLUIDO||(f.properties||{}).fluido||(f.properties||{}).TIPO||(f.properties||{}).tipo||'')).toUpperCase())).length;
-    const nOther=list.length-nGas;
-    $('detail').innerHTML=rnSubtabs('ductos')+`<div class="legend-bar"><span><i class="dot-lg" style="background:#f4b544"></i>Gas (${nGas})</span><span><i class="dot-lg" style="background:#24d6d0"></i>Oil / Otros (${nOther})</span><span><i class="dot-lg" style="background:var(--mut)"></i>Sin ubicación en mapa (${sinGeo})</span></div><div class="banner"><b>DUCTOS RES. 319 · RÍO NEGRO</b><small>${list.length} ELEMENTOS · ${geoItems.length} CON UBICACIÓN EN MAPA · ${sinGeo} SIN UBICACIÓN EN MAPA</small></div><div class="loading">${geoItems.length?'Seleccioná un ducto en el mapa para ver sus atributos.':'Sin capa / sin ubicación en mapa para ductos de Río Negro.'}</div>`;
-    return;
-  }
-
-  if(current==='rnAreas'){
-    const sortedAreas=list.slice().sort((a,b)=>(Number((b.properties||{}).total_pet_m3)||0)-(Number((a.properties||{}).total_pet_m3)||0));
-    const topRows=sortedAreas.slice(0,15).map((f,i)=>{
-      const p=f.properties||{};
-      const idxRaw=raw.indexOf(f);
-      return`<div class="row" style="cursor:pointer" onclick="showMendozaProductionArea(raw[${idxRaw}].properties||{},extractLatLon(raw[${idxRaw}].geometry,raw[${idxRaw}].properties||{}))"><span>${i+1}. ${esc(p.nombre_area||'Área')}</span><b>${formatNum(p.total_pet_m3)} m³ oil · ${formatNum(p.total_gas_m3)} Mm³ gas</b></div>`;
-    }).join('');
-    $('detail').innerHTML=rnSubtabs('areas')+`<div class="legend-bar"><span><i class="dot-lg" style="background:#f4b544"></i>Con ubicación (${geoItems.length})</span><span><i class="dot-lg" style="background:var(--mut)"></i>Sin ubicación en mapa (${sinGeo})</span></div><div class="banner"><b>ÁREAS DE RÍO NEGRO (CAP. IV)</b><small>${list.length} ÁREAS · ${geoItems.length} CON UBICACIÓN EN MAPA · ${sinGeo} SIN UBICACIÓN EN MAPA</small></div><div class="kv">${topRows||'<div class="loading">Sin áreas para el filtro actual.</div>'}</div>`;
-    return;
-  }
-
-  if(current==='rnPozos'){
-    const sortedWells=list.slice().sort((a,b)=>(Number((b.properties||{}).prod_pet)||0)-(Number((a.properties||{}).prod_pet)||0));
-    const topWells=sortedWells.slice(0,20).map((f,i)=>{
-      const p=f.properties||{};
-      const idxRaw=raw.indexOf(f);
-      return`<div class="row" style="cursor:pointer" onclick="showMendozaWell(raw[${idxRaw}].properties||{},extractLatLon(raw[${idxRaw}].geometry,raw[${idxRaw}].properties||{}))"><span>${i+1}. ${esc(p.sigla||'Pozo')}</span><b>${esc(p.area||'')} · ${formatNum(p.prod_pet)} m³</b></div>`;
-    }).join('');
-    $('detail').innerHTML=rnSubtabs('pozos')+`<div class="legend-bar"><span><i class="dot-lg" style="background:#24d6d0"></i>Con ubicación (${geoItems.length})</span><span><i class="dot-lg" style="background:var(--mut)"></i>Sin ubicación en mapa (${sinGeo})</span></div><div class="banner"><b>POZOS DE RÍO NEGRO (CAP. IV)</b><small>${list.length} POZOS · ${geoItems.length} CON UBICACIÓN EN MAPA · ${sinGeo} SIN UBICACIÓN EN MAPA</small></div><div class="kv">${topWells||'<div class="loading">Sin pozos para el filtro actual.</div>'}</div>`;
+  if(current==='mendozaPlantas'){
+    window._mzaPlantasFeatures = list;
+    const isNone = window._mzaPlantasVista==='none';
+    const isAll = window._mzaPlantasVista==='all';
+    const nInst = baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA||'upstream')!=='medicion').length;
+    const nMed = baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA)==='medicion').length;
+    $('detail').innerHTML=`<div class="legend-bar">
+      <button type="button" onclick="mzaPlantasLimpiarMapa()" style="color:${isNone?'#fff':'var(--mut)'}">NINGUNA</button>
+      <button type="button" onclick="mzaPlantasMostrarCategoria('upstream')" style="color:${!isNone&&!isAll&&mzaPlantasFilter==='upstream'?'#24d6d0':'var(--mut)'}"><i class="dot-lg" style="background:#24d6d0"></i>Instalaciones (${nInst})</button>
+      <button type="button" onclick="mzaPlantasMostrarCategoria('medicion')" style="color:${!isNone&&!isAll&&mzaPlantasFilter==='medicion'?'#ff9f1c':'var(--mut)'}"><i class="dot-lg" style="background:#ff9f1c"></i>Medición (${nMed})</button>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 0">
+      <button class="back-btn" onclick="mzaPlantasLimpiarMapa()">LIMPIAR MAPA</button>
+      <button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="mzaPlantasMostrarTodas()">MOSTRAR TODAS LAS PLANTAS</button>
+    </div>
+    <div class="loading">${isNone?'Mapa limpio. Elegí una instalación desde el comparador o seleccioná una capa para mostrar.':'Seleccioná una planta, batería o punto de medición en el mapa.'}</div>`;
     return;
   }
 
   const head=mzaSubtabs(current==='mendozaPozos'?'pozos':current==='mendozaDuctos'?'ductos':current==='mendozaPlantas'?'plantas':'areas');
 
-  if(current==='mendozaDuctos'){
-    window._ultimosDuctosMzaFeatures = list;
-    const nGas=list.filter(f=>/GAS/.test(String(((f.properties||{}).FLUIDO||(f.properties||{}).fluido||(f.properties||{}).TIPO||(f.properties||{}).tipo||(f.properties||{}).CAPA||'')).toUpperCase())).length;
-    const nOther=list.length-nGas;
-    const res = agruparOleoductosPorOperadora(list);
-    const filasHtml = res.grupos.map((g, idx) => {
-      const pct = res.totalKm > 0 ? Math.min(100, (g.km / res.totalKm) * 100) : 0;
-      const opNom = g.operadora || 'SIN OPERADORA INFORMADA';
-      const safeKey = esc(g.key).replace(/'/g, "\\'");
-      return `
-        <div class="bar-item" style="margin-bottom:10px;cursor:pointer;padding:4px;border-radius:4px" title="Tocá para dibujar en el mapa los ductos de ${esc(opNom)}" onclick="dibujarOleoductosMzaDeOperadora('${safeKey}')">
-          <div class="bar-top">
-            <b>${idx + 1}. ${esc(opNom)}</b>
-            <span style="color:var(--c)">${formatNum(g.km)} km · ${g.tramos} tramos</span>
-          </div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
-        </div>
-      `;
-    }).join('');
-    $('detail').innerHTML=head+`
-      <div class="legend-bar">
-        <span><i class="dot-lg" style="background:#f4b544"></i>Gas (${nGas})</span>
-        <span><i class="dot-lg" style="background:#24d6d0"></i>Oil / Otros (${nOther})</span>
-        <span>${formatNum(res.totalKm)} km totales</span>
-      </div>
-      <div class="banner" style="margin-bottom:10px">
-        <b>OLEODUCTOS Y DUCTOS POR OPERADORA · MENDOZA</b>
-        <small>TOTAL: ${formatNum(res.totalKm)} KM · ${res.totalTramos} TRAMOS · ${res.grupos.length} OPERADORAS</small>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-        <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px;color:var(--c);border-color:var(--c)" onclick="renderCuencaLayer(true)">DIBUJAR TODOS EN MAPA</button>
-        <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px" onclick="if(groupLayer)groupLayer.clearLayers()">OCULTAR TRAZAS</button>
-      </div>
-      <div class="stats-panel">${filasHtml || '<div class="loading">Sin ductos cargados.</div>'}</div>
-    `;
-    return;
-  }
-
-  if(current==='mendozaPlantas'){
-    const cUp=baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA||'upstream')==='upstream').length;
-    const cMed=baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA)==='medicion').length;
-    const cPl=baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA)==='plantas').length;
-    const cNo=baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA)==='nodos').length;
-    $('detail').innerHTML=head+`<div class="legend-bar">
-      <button type="button" onclick="setMzaPlantasFilter('all')" style="color:${mzaPlantasFilter==='all'?'#fff':'var(--mut)'}">Todos (${baseList.length})</button>
-      <button type="button" onclick="setMzaPlantasFilter('upstream')" style="color:${mzaPlantasFilter==='upstream'?'#24d6d0':'var(--mut)'}"><i class="dot-lg" style="background:#24d6d0"></i>Upstream/Bat. (${cUp})</button>
-      <button type="button" onclick="setMzaPlantasFilter('medicion')" style="color:${mzaPlantasFilter==='medicion'?'#ff9f1c':'var(--mut)'}"><i class="dot-lg" style="background:#ff9f1c"></i>Medición (${cMed})</button>
-      <button type="button" onclick="setMzaPlantasFilter('plantas')" style="color:${mzaPlantasFilter==='plantas'?'#31d67b':'var(--mut)'}"><i class="dot-lg" style="background:#31d67b"></i>Plantas (${cPl})</button>
-      <button type="button" onclick="setMzaPlantasFilter('nodos')" style="color:${mzaPlantasFilter==='nodos'?'#f4b544':'var(--mut)'}"><i class="dot-lg" style="background:#f4b544"></i>Nodos (${cNo})</button>
-    </div><div class="banner"><b>PLANTAS E INSTALACIONES · MENDOZA</b><small>${list.length} ELEMENTOS VISIBLES</small></div><div class="loading">Seleccioná una instalación, batería, planta o punto de medición en el mapa.</div>`;
-    return;
-  }
-
   if(current==='mendozaAreas'){
-    window._mzaAreasListaActual = list;
-    const itemsSorted = list.slice().sort((a,b)=>(Number((b.properties||{}).total_pet_m3)||0)-(Number((a.properties||{}).total_pet_m3)||0));
-    const optsHtml = itemsSorted.map((f,i)=>{
-      const p=f.properties||{};
-      const nom=p.nombre_area||p.area||('Área #'+(i+1));
-      const idxInList=list.indexOf(f);
-      return `<option value="${idxInList}">${esc(nom)} (${formatNum(p.total_pet_m3)} m³ oil · ${formatNum(p.total_gas_m3)} Mm³ gas)</option>`;
-    }).join('');
-    const idxA = (window._mzaCmpIdxA != null && list[window._mzaCmpIdxA]) ? window._mzaCmpIdxA : (itemsSorted.length ? list.indexOf(itemsSorted[0]) : -1);
-    const idxB = (window._mzaCmpIdxB != null && list[window._mzaCmpIdxB]) ? window._mzaCmpIdxB : (itemsSorted.length > 1 ? list.indexOf(itemsSorted[1]) : idxA);
-    const fA = idxA >= 0 ? list[idxA] : null;
-    const fB = idxB >= 0 ? list[idxB] : null;
-    const pA = fA?.properties || {};
-    const pB = fB?.properties || {};
+    if(window._mzaAreasVista === undefined) window._mzaAreasVista = 'none';
+    const opsMap = new Map();
+    baseList.forEach(f => {
+      const p = f.properties || {};
+      const lbl = mzaOperatorOf(p);
+      const k = normOp(lbl);
+      if(k && !opsMap.has(k)) opsMap.set(k, lbl);
+    });
+    const curOpKey = window._mzaAreasOp || '';
+    const opOpts = '<option value="">Todas las operadoras</option>' +
+      [...opsMap.entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,l])=>`<option value="${esc(k)}"${curOpKey===k?' selected':''}>${esc(l)}</option>`).join('');
 
-    let cmpBoxHtml = '';
-    if(fA || fB){
-      const petA = Number(pA.total_pet_m3)||0, petB = Number(pB.total_pet_m3)||0;
-      const gasA = Number(pA.total_gas_m3)||0, gasB = Number(pB.total_gas_m3)||0;
-      const pozA = Number(pA.pozos_activos)||0, pozB = Number(pB.pozos_activos)||0;
-      const nomA = pA.nombre_area||'Área A', nomB = pB.nombre_area||'Área B';
-      const maxPet = Math.max(petA, petB, 1);
-      const maxGas = Math.max(gasA, gasB, 1);
-      cmpBoxHtml = `
-        <div class="prod" style="margin-top:10px">
-          <div class="prod-head"><b>COMPARATIVA ÁREA A vs ÁREA B · CUYO</b><span>A (CELESTE) · B (AMARILLO)</span></div>
-          <div class="cmp-table-wrap">
-            <table class="cmp-table">
-              <thead>
-                <tr>
-                  <th>VARIABLE</th>
-                  <th class="col-a">${esc(nomA)}</th>
-                  <th class="col-b">${esc(nomB)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td class="col-field">Operador</td><td class="col-a">${esc(pA.operador||'Sin dato')}</td><td class="col-b">${esc(pB.operador||'Sin dato')}</td></tr>
-                <tr><td class="col-field">Petróleo (m³)</td><td class="col-a">${formatNum(petA)} m³</td><td class="col-b">${formatNum(petB)} m³</td></tr>
-                <tr><td class="col-field">Gas (miles m³)</td><td class="col-a">${formatNum(gasA)}</td><td class="col-b">${formatNum(gasB)}</td></tr>
-                <tr><td class="col-field">Pozos activos</td><td class="col-a">${formatNum(pozA)}</td><td class="col-b">${formatNum(pozB)}</td></tr>
-                <tr><td class="col-field">Brecha Oil |A - B|</td><td colspan="2" style="color:var(--txt)">${formatNum(Math.abs(petA - petB))} m³</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div style="margin-top:10px">
-            <div class="bar-item">
-              <div class="bar-top"><b>Oil A: ${esc(nomA)}</b><span>${formatNum(petA)} m³</span></div>
-              <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,(petA/maxPet)*100).toFixed(1)}%"></div></div>
-            </div>
-            <div class="bar-item">
-              <div class="bar-top"><b>Oil B: ${esc(nomB)}</b><span>${formatNum(petB)} m³</span></div>
-              <div class="bar-track"><div class="bar-fill a" style="width:${Math.max(2,(petB/maxPet)*100).toFixed(1)}%"></div></div>
-            </div>
-            <div class="bar-item">
-              <div class="bar-top"><b>Gas A: ${esc(nomA)}</b><span>${formatNum(gasA)} Mm³</span></div>
-              <div class="bar-track"><div class="bar-fill g" style="width:${Math.max(2,(gasA/maxGas)*100).toFixed(1)}%"></div></div>
-            </div>
-            <div class="bar-item">
-              <div class="bar-top"><b>Gas B: ${esc(nomB)}</b><span>${formatNum(gasB)} Mm³</span></div>
-              <div class="bar-track"><div class="bar-fill a" style="width:${Math.max(2,(gasB/maxGas)*100).toFixed(1)}%"></div></div>
-            </div>
-          </div>
-        </div>
+    const filteredByOp = baseList
+      .map((f, idx) => ({ f, idx }))
+      .filter(({ f }) => !curOpKey || normOp(mzaOperatorOf(f.properties||{})) === curOpKey)
+      .sort((a,b) => String((a.f.properties||{}).nombre_area||(a.f.properties||{}).area||'').localeCompare(String((b.f.properties||{}).nombre_area||(b.f.properties||{}).area||''),'es'));
+
+    const curAreaIdx = (window._mzaAreasSelIdx !== '' && window._mzaAreasSelIdx != null) ? String(window._mzaAreasSelIdx) : '';
+    const areaOpts = '<option value="">NINGUNA</option>' +
+      filteredByOp.map(({f, idx}) => {
+        const nom = String((f.properties||{}).nombre_area||(f.properties||{}).area||('Área #'+(idx+1))).trim();
+        return `<option value="${idx}"${curAreaIdx===String(idx)?' selected':''}>${esc(nom)}</option>`;
+      }).join('');
+
+    let fichaHtml = '<div class="loading">Mapa limpio · elegí una operadora y un área.</div>';
+    if(curAreaIdx !== '' && baseList[Number(curAreaIdx)]){
+      const selFeat = baseList[Number(curAreaIdx)];
+      const sp = selFeat.properties || {};
+      const aNom = String(sp.nombre_area || sp.area || 'Área').trim();
+      const coords = extractLatLon(selFeat.geometry, sp);
+      const camposMza = [
+        ['Operador', sp.operador || mzaOperatorOf(sp)],
+        ['Provincia', sp.provincia || 'MENDOZA'],
+        ['ID área', sp.id_area],
+        ['Período', sp.periodo],
+        ['Petróleo (m³)', sp.total_pet_m3 != null ? formatNum(sp.total_pet_m3) + ' m³' : null],
+        ['Gas (miles m³)', sp.total_gas_m3 != null ? formatNum(sp.total_gas_m3) : null],
+        ['Agua (m³)', sp.total_agua_m3 != null ? formatNum(sp.total_agua_m3) + ' m³' : null],
+        ['Pozos activos', sp.pozos_activos != null ? formatNum(sp.pozos_activos) : null],
+        ['Fuente', sp.CAPA || 'Capítulo IV · Mendoza']
+      ];
+      fichaHtml = `
+        <div class="banner"><b>${esc(aNom)}</b><small>ÁREA / CONCESIÓN · CUENCA CUYANA</small></div>
+        <div class="kv">${camposMza.map(x=>row(...x)).join('')}</div>
+        ${satBlockHtml(coords, aNom)}
       `;
+      if(coords) setTimeout(()=>loadSatelitePanel(coords), 40);
     }
 
     $('detail').innerHTML=head+`
-      <div class="banner"><b>ÁREAS PRODUCTIVAS · CUENCA CUYANA (MENDOZA)</b><small>${list.length} ÁREAS · ${geoItems.length} CON GEOMETRÍA EN MAPA</small></div>
-      <div class="stats-panel" style="margin-bottom:10px">
-        <div class="stat-title"><b>COMPARAR Y DIBUJAR DOS ÁREAS EN EL MAPA</b><span>CUYO</span></div>
-        <div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
-          <div>
-            <div style="font-size:9px;color:var(--c);font-weight:700;margin-bottom:4px">ÁREA A (CELESTE)</div>
-            <select id="mzaCmpSelA" onchange="window._mzaCmpIdxA=Number(this.value);renderCuencaLayer(false);dibujarDosAreasMendozaEnMapa()">
-              ${optsHtml.replace(`value="${idxA}"`, `value="${idxA}" selected`)}
-            </select>
-          </div>
-          <div>
-            <div style="font-size:9px;color:var(--a);font-weight:700;margin-bottom:4px">ÁREA B (AMARILLO)</div>
-            <select id="mzaCmpSelB" onchange="window._mzaCmpIdxB=Number(this.value);renderCuencaLayer(false);dibujarDosAreasMendozaEnMapa()">
-              ${optsHtml.replace(`value="${idxB}"`, `value="${idxB}" selected`)}
-            </select>
-          </div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px;color:var(--c);border-color:var(--c)" onclick="dibujarDosAreasMendozaEnMapa()">DIBUJAR A Y B EN MAPA</button>
-          <button type="button" class="back-btn" style="height:28px;padding:0 10px;font-size:9px" onclick="if(window._mzaCmpLayer)window._mzaCmpLayer.clearLayers()">LIMPIAR RESALTADO</button>
-        </div>
+      <div class="banner"><b>ÁREAS Y CONCESIONES · VISOR INFORMATIVO</b><small>OPERADORA → ÁREA → FICHA TERRITORIAL Y PRODUCCIÓN</small></div>
+      <div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+        <select id="mzaAreasOpSel" onchange="window._mzaAreasOp=this.value;window._mzaAreasSelIdx='';window._mzaAreasVista='none';if(window._mzaCmpLayer)window._mzaCmpLayer.clearLayers();renderCuencaLayer(false,true);">${opOpts}</select>
+        <select id="mzaAreasAreaSel" onchange="window._mzaAreasSelIdx=this.value;if(window._mzaCmpLayer)window._mzaCmpLayer.clearLayers();if(this.value===''){window._mzaAreasVista='none';if(map)map.setView([-33.15,-68.75],8);renderCuencaLayer(false,true);}else{window._mzaAreasVista='single';renderCuencaLayer(true,false);}">${areaOpts}</select>
       </div>
-      ${cmpBoxHtml}
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="back-btn" onclick="window._mzaAreasOp='';window._mzaAreasSelIdx='';window._mzaAreasVista='none';if(window._mzaCmpLayer)window._mzaCmpLayer.clearLayers();if(map){map.closePopup();map.invalidateSize();map.setView([-33.15,-68.75],8);}renderCuencaLayer(false,true);">LIMPIAR MAPA</button>
+        <button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="window._mzaAreasSelIdx='';window._mzaAreasVista='all';if(window._mzaCmpLayer)window._mzaCmpLayer.clearLayers();renderCuencaLayer(true,false);">MOSTRAR TODAS</button>
+      </div>
+      <div id="mzaAreasInfo">${fichaHtml}</div>
     `;
-    if(fA || fB) dibujarDosAreasMendozaEnMapa();
     return;
   }
 
@@ -2818,6 +2735,26 @@ async function showCuencaFeature(f){
   const coords=extractLatLon(f.geometry,p);
   if(current==='mendozaAreas'||current==='rnAreas'){showMendozaProductionArea(p,coords);return}
   if(current==='mendozaPozos'||current==='rnPozos'){showMendozaWell(p,coords);return}
+  if(current==='mendozaPlantas'){
+    window._mzaPlantasFeatures = list;
+    const cUp=baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA||'upstream')==='upstream').length;
+    const cMed=baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA)==='medicion').length;
+    const cPl=baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA)==='plantas').length;
+    const cNo=baseList.filter(f=>((f.properties||{})._CATEGORIA_MZA)==='nodos').length;
+    $('detail').innerHTML=head+`<div class="legend-bar">
+      <button type="button" onclick="mzaPlantasLimpiarMapa()" style="color:${window._mzaPlantasVista==='none'?'#fff':'var(--mut)'}">NINGUNA</button>
+      <button type="button" onclick="mzaPlantasMostrarCategoria('upstream')" style="color:${mzaPlantasFilter==='upstream'&&window._mzaPlantasVista!=='none'?'#24d6d0':'var(--mut)'}"><i class="dot-lg" style="background:#24d6d0"></i>Upstream/Bat. (${cUp})</button>
+      <button type="button" onclick="mzaPlantasMostrarCategoria('medicion')" style="color:${mzaPlantasFilter==='medicion'&&window._mzaPlantasVista!=='none'?'#ff9f1c':'var(--mut)'}"><i class="dot-lg" style="background:#ff9f1c"></i>Medición (${cMed})</button>
+      <button type="button" onclick="mzaPlantasMostrarCategoria('plantas')" style="color:${mzaPlantasFilter==='plantas'&&window._mzaPlantasVista!=='none'?'#31d67b':'var(--mut)'}"><i class="dot-lg" style="background:#31d67b"></i>Plantas (${cPl})</button>
+      <button type="button" onclick="mzaPlantasMostrarCategoria('nodos')" style="color:${mzaPlantasFilter==='nodos'&&window._mzaPlantasVista!=='none'?'#f4b544':'var(--mut)'}"><i class="dot-lg" style="background:#f4b544"></i>Nodos (${cNo})</button>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 0">
+      <button class="back-btn" onclick="mzaPlantasLimpiarMapa()">LIMPIAR MAPA</button>
+      <button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="mzaPlantasMostrarTodas()">MOSTRAR TODAS LAS PLANTAS</button>
+    </div>
+    <div class="loading">${window._mzaPlantasVista==='none'?'Mapa limpio. Elegí una planta/instalación en el comparador o tocá MOSTRAR TODAS LAS PLANTAS.':'Seleccioná una instalación, batería, planta o punto de medición en el mapa.'}</div>`;
+  }
+
   if(current==='rnDuctos'){
     const t=p.nombre_tramo||p.ducto||p.NOMBRE||p.nombre||'Ducto Río Negro';
     const op=mzaOperatorOf(p)||'Sin dato';
@@ -3623,73 +3560,167 @@ function renderizarComparacionLocalNqn() {
 })();
 
 
-// === V28 · OLEODUCTOS NEUQUEN · COMPARADOR FIJO Y MAPA POR OPERADORA ===
+// === V28 · OLEODUCTOS NEUQUEN Y CUYANA · COMPARADOR FIJO Y MAPA POR OPERADORA ===
 window._ductCmpLayer=null;
+function esModuloDuctosV28(){return current==='ductos'||current==='mendozaDuctos';}
+function operadorDuctoV28(p){return current==='mendozaDuctos'?(mzaOperatorOf(p)||operatorOf(p)||''):(operatorOf(p)||mzaOperatorOf(p)||'');}
 function nombreDuctoV28(f,idx){const p=f?.properties||{};return String(p.NOMBRE||p.nombre||p.nombre_tramo||p.ducto||p.TRAMO||p.ID_DUCTO||('Ducto '+(idx+1))).trim();}
+function vistaBaseDuctosV28(){return current==='mendozaDuctos'?{center:[-33.15,-68.75],zoom:8}:{center:[-38.75,-69.55],zoom:8};}
+function mostrarDetalleDuctoV28(f){return current==='mendozaDuctos'?showCuencaFeature(f):show(f);}
 function configurarComparadorDuctosV28(){
-  if(current!=='ductos')return;
-  const capa=$('localCmpCapa');
-  if(capa){capa.value='__OLEODUCTOS_NQN__';capa.style.display='none';}
+  if(!esModuloDuctosV28())return;
+  const isMza=current==='mendozaDuctos';
   const card=$('localCortesCard');
-  if(card){const cb=card.querySelector('.cb');if(cb){let ttl=cb.querySelector('.ductos-v28-title');if(!ttl){ttl=document.createElement('div');ttl.className='ductos-v28-title banner';ttl.innerHTML='<b>DUCTOS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ OPERADORAS Y TRAZAS PARA DIBUJAR EN EL MAPA</small>';cb.insertBefore(ttl,cb.firstChild);}}}
+  if(card){
+    card.style.display='';
+    const chH3=card.querySelector('.ch h3');
+    if(chH3)chH3.textContent=isMza?'COMPARADOR POR OPERADORA · CUENCA CUYANA':'COMPARADOR POR OPERADORA · CORTES NEUQUÉN';
+    const chSpan=card.querySelector('.ch span');
+    if(chSpan)chSpan.textContent=isMza?'CUENCA CUYANA · GIS MENDOZA':'PUERTO 8085 · SIN TIMEOUT';
+    const cb=card.querySelector('.cb');
+    if(cb){
+      let ttl=cb.querySelector('.ductos-v28-title');
+      if(!ttl){ttl=document.createElement('div');ttl.className='ductos-v28-title banner';cb.insertBefore(ttl,cb.firstChild);}
+      ttl.style.display = isMza ? 'none' : '';
+      ttl.innerHTML='<b>DUCTOS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ OPERADORAS Y TRAZAS PARA DIBUJAR EN EL MAPA</small>';
+    }
+  }
+  const capa=$('localCmpCapa');
+  if(capa){
+    if(!isMza)capa.value='__OLEODUCTOS_NQN__';
+    capa.style.display='none';
+  }
   const la=$('lblCmpItemsA'),lb=$('lblCmpItemsB');
   if(la)la.textContent='2. DUCTO / LÍNEA A';
   if(lb)lb.textContent='4. DUCTO / LÍNEA B';
-  cargarComparadorLocalNqn();
+  if(isMza){
+    const feats=Array.isArray(raw)?raw:[];
+    window._ultimosDuctosMzaFeatures=feats;
+    const res=agruparOleoductosPorOperadora(feats);
+    const opHtml='<option value="">Elegí operadora…</option>'+res.grupos.map(g=>`<option value="${esc(g.key)}">${esc(g.operadora)} (${formatNum(g.km)} km)</option>`).join('');
+    const opA=$('localCmpOpA'),opB=$('localCmpOpB');
+    if(opA){opA.innerHTML=opHtml;opA.value='';}
+    if(opB){opB.innerHTML=opHtml;opB.value='';}
+    llenarDuctosOperadoraV28($('localCmpA'),'');
+    llenarDuctosOperadoraV28($('localCmpB'),'');
+    pintarResumenDuctosV28('','');
+  }else{
+    cargarComparadorLocalNqn();
+  }
 }
 function llenarDuctosOperadoraV28(sel,opKey){
   if(!sel)return;
-  const feats=window._ultimosDuctosFeatures||[];
-  const items=feats.map((f,idx)=>({f,idx})).filter(x=>normOp(operatorOf(x.f.properties||{}))===opKey);
+  const feats=current==='mendozaDuctos'?(window._ultimosDuctosMzaFeatures||raw||[]):(window._ultimosDuctosFeatures||[]);
+  if(!opKey){sel.innerHTML='<option value="">Elegí una operadora primero…</option>';sel.value='';return;}
+  const items=feats.map((f,idx)=>({f,idx})).filter(x=>normOp(operadorDuctoV28(x.f.properties||{}))===opKey);
   sel.innerHTML=items.length?'<option value="">Todos los ductos de la operadora</option>'+items.map(x=>`<option value="${x.idx}">${esc(nombreDuctoV28(x.f,x.idx))} · ${formatNum(calcularKmFeatureDucto(x.f))} km</option>`).join(''):'<option value="">Sin ductos en esta operadora</option>';
+  sel.value='';
 }
-function dibujarComparacionDuctosV28(){
-  if(current!=='ductos')return;
+function dibujarDuctosOperadoraV28(opKey){
+  if(!esModuloDuctosV28())return;
   initMap();
   if(groupLayer)groupLayer.clearLayers();
   if(ductosAllLayer)ductosAllLayer.clearLayers();
   if(!window._ductCmpLayer)window._ductCmpLayer=L.layerGroup().addTo(map);
   window._ductCmpLayer.clearLayers();
-  const feats=window._ultimosDuctosFeatures||[];
+  plotAllDuctosActive=false;
+  if($('btnPlotAllDuctos'))$('btnPlotAllDuctos').classList.remove('active');
+  const feats=current==='mendozaDuctos'?(window._ultimosDuctosMzaFeatures||raw||[]):(window._ultimosDuctosFeatures||[]);
+  const list=feats.filter(f=>normOp(operadorDuctoV28(f.properties||{}))===opKey);
+  if(!list.length)return;
+  const gj=L.geoJSON({type:'FeatureCollection',features:list},{
+    style:f=>{
+      const p=f.properties||{};
+      const gas=/GAS/.test(String(p.FLUIDO||p.fluido||p.TIPO||p.tipo||p.CAPA||'').toUpperCase());
+      return{color:gas?'#f4b544':'#29c7d9',weight:3.2,opacity:.96};
+    },
+    onEachFeature:(f,l)=>{
+      const nm=nombreDuctoV28(f,0),km=calcularKmFeatureDucto(f),op=operadorDuctoV28(f.properties||{})||'Sin operadora';
+      l.bindTooltip(`${esc(nm)} · ${esc(op)} · ${formatNum(km)} km`,{sticky:true});
+      attachPointerCursor(l);
+      l.on('click',()=>mostrarDetalleDuctoV28(f));
+    }
+  }).addTo(window._ductCmpLayer);
+  if(gj.getBounds().isValid()){map.invalidateSize();map.fitBounds(gj.getBounds(),{padding:[35,35],maxZoom:12});}
+}
+function dibujarComparacionDuctosV28(){
+  if(!esModuloDuctosV28())return;
+  initMap();
+  if(groupLayer)groupLayer.clearLayers();
+  if(ductosAllLayer)ductosAllLayer.clearLayers();
+  if(!window._ductCmpLayer)window._ductCmpLayer=L.layerGroup().addTo(map);
+  window._ductCmpLayer.clearLayers();
+  const feats=current==='mendozaDuctos'?(window._ultimosDuctosMzaFeatures||raw||[]):(window._ultimosDuctosFeatures||[]);
   const opA=$('localCmpOpA')?.value||'',opB=$('localCmpOpB')?.value||'';
   const idxA=$('localCmpA')?.value??'',idxB=$('localCmpB')?.value??'';
   const bounds=[];
   const paint=(opKey,idxVal,color,tag)=>{
     if(!opKey)return;
-    let list=feats.filter(f=>normOp(operatorOf(f.properties||{}))===opKey);
+    let list=feats.filter(f=>normOp(operadorDuctoV28(f.properties||{}))===opKey);
     if(idxVal!=='')list=feats[Number(idxVal)]?[feats[Number(idxVal)]]:[];
-    const gj=L.geoJSON({type:'FeatureCollection',features:list},{style:{color,weight:idxVal!==''?5:3,opacity:.96},onEachFeature:(f,l)=>{const nm=nombreDuctoV28(f,0),km=calcularKmFeatureDucto(f);l.bindTooltip(`${tag} · ${esc(nm)} · ${formatNum(km)} km`,{sticky:true});attachPointerCursor(l);l.on('click',()=>show(f));}}).addTo(window._ductCmpLayer);
+    const gj=L.geoJSON({type:'FeatureCollection',features:list},{
+      style:{color,weight:idxVal!==''?5:3.2,opacity:.96},
+      onEachFeature:(f,l)=>{
+        const nm=nombreDuctoV28(f,0),km=calcularKmFeatureDucto(f);
+        l.bindTooltip(`${tag} · ${esc(nm)} · ${formatNum(km)} km`,{sticky:true});
+        attachPointerCursor(l);
+        l.on('click',()=>mostrarDetalleDuctoV28(f));
+      }
+    }).addTo(window._ductCmpLayer);
     if(gj.getBounds().isValid()){bounds.push(gj.getBounds().getSouthWest(),gj.getBounds().getNorthEast());}
   };
   paint(opA,idxA,'#24d6d0','A');paint(opB,idxB,'#f4b544','B');
-  if(bounds.length){map.fitBounds(L.latLngBounds(bounds),{padding:[35,35],maxZoom:12});}else map.setView([-38.75,-69.55],8);
+  const vBase=vistaBaseDuctosV28();
+  if(bounds.length){map.invalidateSize();map.fitBounds(L.latLngBounds(bounds),{padding:[35,35],maxZoom:12});}else map.setView(vBase.center,vBase.zoom);
   pintarResumenDuctosV28(opA,opB);
 }
 function pintarResumenDuctosV28(opA='',opB=''){
   const out=$('localCmpResultado');if(!out)return;
-  const res=agruparOleoductosPorOperadora(window._ultimosDuctosFeatures||[]);
-  const selected=res.grupos.filter(g=>!opA&&!opB||g.key===opA||g.key===opB);
+  const feats=current==='mendozaDuctos'?(window._ultimosDuctosMzaFeatures||raw||[]):(window._ultimosDuctosFeatures||[]);
+  const gruposMap=new Map();
+  let totalKm=0;
+  for(const f of feats){
+    const p=f.properties||{};
+    const opLabel=operadorDuctoV28(p)||'SIN OPERADORA';
+    const opKey=normOp(opLabel)||'SIN OPERADORA';
+    const km=calcularKmFeatureDucto(f);
+    totalKm+=km;
+    if(!gruposMap.has(opKey))gruposMap.set(opKey,{key:opKey,operadora:opLabel,km:0,tramos:0});
+    const g=gruposMap.get(opKey);g.km+=km;g.tramos+=1;
+  }
+  const grupos=[...gruposMap.values()].sort((a,b)=>b.km-a.km);
+  const selected=grupos.filter(g=>(!opA&&!opB)||g.key===opA||g.key===opB);
   const max=Math.max(...selected.map(g=>g.km),1);
-  const bars=selected.map((g,i)=>`<div class="bar-item" onclick="dibujarOleoductosDeOperadora('${esc(g.key).replace(/'/g,"\\'")}')" style="cursor:pointer;margin-bottom:10px"><div class="bar-top"><b>${i+1}. ${esc(g.operadora)}</b><span>${formatNum(g.km)} km · ${g.tramos} tramos</span></div><div class="bar-track"><div class="bar-fill ${i===1?'a':''}" style="width:${Math.max(2,g.km/max*100).toFixed(1)}%"></div></div></div>`).join('');
-  out.innerHTML=`<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px"><button class="back-btn" onclick="limpiarDuctosV28()">BORRAR</button><button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="mostrarTodosDuctosV28()">MOSTRAR TODOS</button></div><div class="banner"><b>OPERADORAS · KILÓMETROS DE DUCTO</b><small>${formatNum(res.totalKm)} KM · ${res.totalTramos} TRAMOS · ${res.grupos.length} OPERADORAS</small></div><div class="stats-panel">${bars||'<div class="loading">Sin ductos cargados.</div>'}</div>`;
+  const bars=selected.map((g,i)=>`<div class="bar-item" onclick="dibujarDuctosOperadoraV28('${esc(g.key).replace(/'/g,"\'")}')" style="cursor:pointer;margin-bottom:10px"><div class="bar-top"><b>${i+1}. ${esc(g.operadora)}</b><span>${formatNum(g.km)} km · ${g.tramos} tramos</span></div><div class="bar-track"><div class="bar-fill ${i===1?'a':''}" style="width:${Math.max(2,g.km/max*100).toFixed(1)}%"></div></div></div>`).join('');
+  const tituloBloque=current==='mendozaDuctos'?'OPERADORAS CUYANA · KILÓMETROS DE DUCTO':'OPERADORAS · KILÓMETROS DE DUCTO';
+  out.innerHTML=`<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px"><button class="back-btn" onclick="limpiarDuctosV28()">BORRAR</button><button class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="mostrarTodosDuctosV28()">MOSTRAR TODOS</button></div><div class="banner"><b>${tituloBloque}</b><small>${formatNum(totalKm)} KM · ${feats.length} TRAMOS · ${grupos.length} OPERADORAS</small></div><div class="stats-panel">${bars||'<div class="loading">Sin ductos cargados.</div>'}</div>`;
 }
 function limpiarDuctosV28(){
   ['localCmpOpA','localCmpOpB'].forEach(id=>{if($(id))$(id).value='';});
   ['localCmpA','localCmpB'].forEach(id=>{if($(id))$(id).innerHTML='<option value="">Elegí una operadora primero…</option>';});
-  if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();if(groupLayer)groupLayer.clearLayers();if(ductosAllLayer)ductosAllLayer.clearLayers();if(map)map.setView([-38.75,-69.55],8);pintarResumenDuctosV28();
+  if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();if(groupLayer)groupLayer.clearLayers();if(ductosAllLayer)ductosAllLayer.clearLayers();
+  const vBase=vistaBaseDuctosV28();if(map)map.setView(vBase.center,vBase.zoom);
+  pintarResumenDuctosV28();
 }
 function mostrarTodosDuctosV28(){
-  limpiarDuctosV28();plotAllDuctosActive=false;togglePlotAllDuctos();pintarResumenDuctosV28();
+  limpiarDuctosV28();
+  if(current==='mendozaDuctos'){
+    renderCuencaLayer(true,false);
+  }else{
+    plotAllDuctosActive=false;togglePlotAllDuctos();
+  }
+  pintarResumenDuctosV28();
 }
 const _openModuleV27=openModule;
 openModule=async function(type){await _openModuleV27(type);if(type==='ductos')setTimeout(configurarComparadorDuctosV28,120);};
+const _loadMendozaDuctosV28=loadMendozaDuctos;
+loadMendozaDuctos=async function(){await _loadMendozaDuctosV28();if(current==='mendozaDuctos')setTimeout(configurarComparadorDuctosV28,120);};
 const _alCambiarOperadoraAV27=alCambiarOperadoraA;
-alCambiarOperadoraA=function(){if(current!=='ductos')return _alCambiarOperadoraAV27();const op=$('localCmpOpA')?.value||'';llenarDuctosOperadoraV28($('localCmpA'),op);dibujarComparacionDuctosV28();};
+alCambiarOperadoraA=function(){if(!esModuloDuctosV28())return _alCambiarOperadoraAV27();const op=$('localCmpOpA')?.value||'';llenarDuctosOperadoraV28($('localCmpA'),op);dibujarComparacionDuctosV28();};
 const _alCambiarOperadoraBV27=alCambiarOperadoraB;
-alCambiarOperadoraB=function(){if(current!=='ductos')return _alCambiarOperadoraBV27();const op=$('localCmpOpB')?.value||'';llenarDuctosOperadoraV28($('localCmpB'),op);dibujarComparacionDuctosV28();};
+alCambiarOperadoraB=function(){if(!esModuloDuctosV28())return _alCambiarOperadoraBV27();const op=$('localCmpOpB')?.value||'';llenarDuctosOperadoraV28($('localCmpB'),op);dibujarComparacionDuctosV28();};
 const _renderizarComparacionV27=renderizarComparacionLocalNqn;
-renderizarComparacionLocalNqn=function(){if(current==='ductos')return dibujarComparacionDuctosV28();return _renderizarComparacionV27();};
-
+renderizarComparacionLocalNqn=function(){if(esModuloDuctosV28())return dibujarComparacionDuctosV28();return _renderizarComparacionV27();};
 
 // === V29 · PLANTAS NEUQUEN · MAPA LIMPIO + COMPARACION A/B ===
 window._plantCmpLayer=null;
@@ -3901,8 +3932,8 @@ function resetVisualGlobalV37(){
 function limpiarTitulosComparadorV37(mod){
   document.querySelectorAll('.ductos-v28-title,.plantas-v29-title').forEach(x=>x.remove());
   const card=$('localCortesCard');if(!card)return;
-  card.style.display=['pozos','ductos','plantas'].includes(mod)?'':'none';
-  if(mod==='ductos'){const x=card.querySelector('.ductos-v28-title');if(!x){const cb=card.querySelector('.cb'),d=document.createElement('div');d.className='ductos-v28-title banner';d.innerHTML='<b>DUCTOS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ OPERADORAS Y TRAZAS PARA DIBUJAR EN EL MAPA</small>';cb?.insertBefore(d,cb.firstChild);}}
+  card.style.display=['pozos','ductos','mendozaDuctos','plantas'].includes(mod)?'':'none';
+  if(mod==='ductos'||mod==='mendozaDuctos'){const x=card.querySelector('.ductos-v28-title');if(!x){const cb=card.querySelector('.cb'),d=document.createElement('div');d.className='ductos-v28-title banner';d.innerHTML='<b>DUCTOS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ OPERADORAS Y TRAZAS PARA DIBUJAR EN EL MAPA</small>';cb?.insertBefore(d,cb.firstChild);}}
   if(mod==='plantas'){const cb=card.querySelector('.cb'),d=document.createElement('div');d.className='plantas-v29-title banner';d.innerHTML='<b>PLANTAS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ DOS INSTALACIONES PARA VERLAS LIMPIAS EN EL MAPA</small>';cb?.insertBefore(d,cb.firstChild);}
 }
 const _openModuleV37=openModule;
@@ -4707,5 +4738,248 @@ async function openCuyanaActivos() {
   limpiarCuyo();
 }
 </script>
-</body>
+
+<script>
+// === CUENCA CUYANA · PLANTAS E INSTALACIONES · MAPA LIMPIO + COMPARADOR A/B ===
+window._mzaPlantasVista = 'none';
+window._mzaPlantasCmpLayer = null;
+
+function mzaPlantasNombre(f, idx){
+  const p = f?.properties || {};
+  return String(p.NOMBRE || p.nombre || p.DENOMINACION || p.denominacion || p.INSTALACIO || p.SIGLA || p.sigla || p.CAPA || ('Instalación #' + (idx + 1))).trim();
+}
+
+function mzaPlantasLimpiarMapa(){
+  window._mzaPlantasVista = 'none';
+  mzaPlantasFilter = 'all';
+  if(groupLayer) groupLayer.clearLayers();
+  if(window._mzaPlantasCmpLayer) window._mzaPlantasCmpLayer.clearLayers();
+  if(typeof installationContextLayer !== 'undefined' && installationContextLayer) installationContextLayer.clearLayers();
+  if(mainHeatGroup) mainHeatGroup.clearLayers();
+  if(map){ map.closePopup(); map.invalidateSize(); map.setView([-33.15, -68.75], 8); }
+  const opA = $('mzaPlCmpOpA'), opB = $('mzaPlCmpOpB'), selA = $('mzaPlCmpItemA'), selB = $('mzaPlCmpItemB');
+  if(opA) opA.value = '';
+  if(opB) opB.value = '';
+  if(selA){ selA.innerHTML = '<option value="">Elegí operadora primero…</option>'; selA.value = ''; }
+  if(selB){ selB.innerHTML = '<option value="">Elegí operadora primero…</option>'; selB.value = ''; }
+  const out = $('mzaPlCmpResultado');
+  if(out) out.innerHTML = '<div class="loading">Elegí la Operadora A para ver su lista de plantas y la Operadora B para ver su lista de plantas.</div>';
+  $('count').textContent = (raw || []).length + ' DISPONIBLES · MAPA LIMPIO';
+  renderCuencaLayer(false, true);
+}
+
+function mzaPlantasMostrarCategoria(cat){
+  if(current !== 'mendozaPlantas') return;
+  window._mzaPlantasVista = 'cat';
+  mzaPlantasFilter = cat || 'all';
+  if(window._mzaPlantasCmpLayer) window._mzaPlantasCmpLayer.clearLayers();
+  renderCuencaLayer(true, false);
+}
+
+function mzaPlantasMostrarTodas(){
+  if(current !== 'mendozaPlantas') return;
+  window._mzaPlantasVista = 'all';
+  mzaPlantasFilter = 'all';
+  if(window._mzaPlantasCmpLayer) window._mzaPlantasCmpLayer.clearLayers();
+  renderCuencaLayer(true, false);
+}
+
+function mzaPlantasLlenarItems(opId, itemId){
+  const opKey = $(opId)?.value || '';
+  const sel = $(itemId);
+  if(!sel) return;
+  if(!opKey){
+    sel.innerHTML = '<option value="">Elegí operadora primero…</option>';
+    sel.value = '';
+    mzaPlantasDibujarAB();
+    return;
+  }
+  const items = (raw || [])
+    .map((f, idx) => ({ f, idx }))
+    .filter(x => normOp(mzaOperatorOf(x.f.properties || {})) === opKey);
+  sel.innerHTML = '<option value="">Elegí instalación / planta…</option>' +
+    items.sort((a, b) => mzaPlantasNombre(a.f, a.idx).localeCompare(mzaPlantasNombre(b.f, b.idx), 'es'))
+      .map(x => `<option value="${x.idx}">${esc(mzaPlantasNombre(x.f, x.idx))}</option>`).join('');
+  sel.value = '';
+  mzaPlantasDibujarAB();
+}
+
+function mzaPlantasSeleccion(id){
+  const sel = $(id);
+  if(!sel || sel.value === '') return null;
+  return (raw || [])[Number(sel.value)] || null;
+}
+
+function mzaPlantasDibujarAB(){
+  if(current !== 'mendozaPlantas') return;
+  initMap();
+  if(!window._mzaPlantasCmpLayer) window._mzaPlantasCmpLayer = L.layerGroup().addTo(map);
+  window._mzaPlantasCmpLayer.clearLayers();
+  if(groupLayer) groupLayer.clearLayers();
+  window._mzaPlantasVista = 'none';
+
+  const pairs = [['mzaPlCmpItemA', '#24d6d0', 'A'], ['mzaPlCmpItemB', '#f4b544', 'B']];
+  const pts = [];
+
+  for(const [id, color, tag] of pairs){
+    const f = mzaPlantasSeleccion(id);
+    if(!f) continue;
+    const c = extractLatLon(f.geometry, f.properties || {});
+    if(!c) continue;
+    const idx = (raw || []).indexOf(f);
+    const p = f.properties || {};
+    const nom = mzaPlantasNombre(f, idx);
+    const op = mzaOperatorOf(p) || 'Sin operadora';
+    const area = p.AREA || p.area || p.YACIMIENTO || p.yacimiento || p.CAPA || 'Instalación';
+
+    L.circleMarker([c.lat, c.lon], {
+      radius: 10,
+      color: '#071018',
+      weight: 2.5,
+      fillColor: color,
+      fillOpacity: 1
+    })
+      .bindTooltip(`<b>${tag} · ${esc(nom)}</b><br>${esc(op)}<br>${esc(area)}`, { sticky: true, direction: 'top' })
+      .on('click', () => {
+        if(map) map.setView([c.lat, c.lon], 15, { animate: true });
+        showCuencaFeature(f);
+      })
+      .addTo(window._mzaPlantasCmpLayer);
+    pts.push([c.lat, c.lon]);
+  }
+
+  setTimeout(() => {
+    if(!map) return;
+    map.invalidateSize();
+    if(pts.length === 1) map.setView(pts[0], 14, { animate: true });
+    else if(pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 14, animate: true });
+    else map.setView([-33.15, -68.75], 8);
+  }, 80);
+
+  mzaPlantasPintarComparacion();
+}
+
+function mzaPlantasPintarComparacion(){
+  const out = $('mzaPlCmpResultado');
+  if(!out) return;
+  const fA = mzaPlantasSeleccion('mzaPlCmpItemA');
+  const fB = mzaPlantasSeleccion('mzaPlCmpItemB');
+  if(!fA && !fB){
+    out.innerHTML = '<div class="loading">Elegí la Operadora A para ver su lista de plantas y la Operadora B para ver su lista de plantas.</div>';
+    return;
+  }
+  const pA = fA?.properties || {};
+  const pB = fB?.properties || {};
+  const idxA = fA ? (raw || []).indexOf(fA) : -1;
+  const idxB = fB ? (raw || []).indexOf(fB) : -1;
+  const nomA = fA ? mzaPlantasNombre(fA, idxA) : 'Sin elegir';
+  const nomB = fB ? mzaPlantasNombre(fB, idxB) : 'Sin elegir';
+  const cA = extractLatLon(fA?.geometry, pA);
+  const cB = extractLatLon(fB?.geometry, pB);
+
+  const keys = Array.from(new Set([
+    ...Object.keys(pA).filter(k => !k.startsWith('_')),
+    ...Object.keys(pB).filter(k => !k.startsWith('_'))
+  ])).slice(0, 22);
+
+  const filas = keys.map(k => {
+    const va = (pA[k] !== undefined && pA[k] !== null && String(pA[k]).trim() !== '') ? String(pA[k]).trim() : '—';
+    const vb = (pB[k] !== undefined && pB[k] !== null && String(pB[k]).trim() !== '') ? String(pB[k]).trim() : '—';
+    const diff = va !== vb;
+    return `<tr class="${diff ? 'diff-row' : ''}"><td class="col-field">${esc(k)}</td><td class="col-a">${esc(va)}</td><td class="col-b">${esc(vb)}</td></tr>`;
+  }).join('');
+
+  out.innerHTML = `
+    <div class="metrics" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+      <div class="metric"><span>A · INSTALACIÓN</span><strong style="color:#24d6d0" title="${esc(nomA)}">${esc(nomA)}</strong><small>${esc(mzaOperatorOf(pA)||'Sin operadora')}${cA ? ' · '+cA.lat.toFixed(5)+', '+cA.lon.toFixed(5) : ''}</small></div>
+      <div class="metric"><span>B · INSTALACIÓN</span><strong style="color:#f4b544" title="${esc(nomB)}">${esc(nomB)}</strong><small>${esc(mzaOperatorOf(pB)||'Sin operadora')}${cB ? ' · '+cB.lat.toFixed(5)+', '+cB.lon.toFixed(5) : ''}</small></div>
+    </div>
+    <div class="cmp-table-wrap">
+      <table class="cmp-table">
+        <thead>
+          <tr><th>CAMPO</th><th class="col-a">${esc(nomA)}</th><th class="col-b">${esc(nomB)}</th></tr>
+        </thead>
+        <tbody>${filas || '<tr><td colspan="3" class="loading">Sin atributos para mostrar.</td></tr>'}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function mzaPlantasConfigurarComparador(){
+  if(current !== 'mendozaPlantas') return;
+  const side = $('modalBody')?.querySelector('aside.side');
+  if(!side) return;
+  let box = $('mzaPlantasCmpCard');
+  if(!box){
+    box = document.createElement('section');
+    box.className = 'card';
+    box.id = 'mzaPlantasCmpCard';
+    side.appendChild(box);
+  }
+  box.style.display = '';
+  const ops = new Map();
+  (raw || []).forEach(f => {
+    const lbl = mzaOperatorOf(f.properties || {});
+    const k = normOp(lbl);
+    if(k && !ops.has(k)) ops.set(k, lbl);
+  });
+  const opHtml = '<option value="">Elegí operadora…</option>' +
+    [...ops.entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'))
+      .map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+
+  box.innerHTML = `
+    <div class="ch"><h3>COMPARADOR POR OPERADORA · PLANTAS CUYANA</h3><span>GIS MENDOZA</span></div>
+    <div class="cb">
+      <div class="banner"><b>PLANTAS · COMPARADOR POR OPERADORA</b><small>SELECCIONÁ DOS INSTALACIONES PARA VERLAS LIMPIAS EN EL MAPA</small></div>
+      <div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
+        <div>
+          <div style="font-size:9px;color:var(--c);font-weight:700;margin-bottom:4px">1. OPERADORA A</div>
+          <select id="mzaPlCmpOpA" onchange="mzaPlantasLlenarItems('mzaPlCmpOpA','mzaPlCmpItemA')">${opHtml}</select>
+        </div>
+        <div>
+          <div style="font-size:9px;color:var(--c);font-weight:700;margin-bottom:4px">2. PLANTA / INSTALACIÓN A</div>
+          <select id="mzaPlCmpItemA" onchange="mzaPlantasDibujarAB()"><option value="">Elegí operadora primero…</option></select>
+        </div>
+      </div>
+      <div class="filters" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+        <div>
+          <div style="font-size:9px;color:var(--a);font-weight:700;margin-bottom:4px">3. OPERADORA B</div>
+          <select id="mzaPlCmpOpB" onchange="mzaPlantasLlenarItems('mzaPlCmpOpB','mzaPlCmpItemB')">${opHtml}</select>
+        </div>
+        <div>
+          <div style="font-size:9px;color:var(--a);font-weight:700;margin-bottom:4px">4. PLANTA / INSTALACIÓN B</div>
+          <select id="mzaPlCmpItemB" onchange="mzaPlantasDibujarAB()"><option value="">Elegí operadora primero…</option></select>
+        </div>
+      </div>
+      <div id="mzaPlCmpResultado"><div class="loading">Elegí la Operadora A para ver su lista de plantas y la Operadora B para ver su lista de plantas.</div></div>
+    </div>
+  `;
+  mzaPlantasLimpiarMapa();
+}
+
+const _openCuyanaModuleV55 = openCuyanaModule;
+openCuyanaModule = async function(sub){
+  const r = await _openCuyanaModuleV55(sub);
+  const cmpCard = $('mzaPlantasCmpCard');
+  if(cmpCard) cmpCard.style.display = (sub === 'plantas') ? '' : 'none';
+  return r;
+};
+
+const _setStatsLayoutV55 = setStatsLayout;
+setStatsLayout = function(isStats){
+  const r = _setStatsLayoutV55(isStats);
+  const cmpCard = $('mzaPlantasCmpCard');
+  if(cmpCard) cmpCard.style.display = (!isStats && current === 'mendozaPlantas') ? '' : 'none';
+  return r;
+};
+
+const _closeModalV55 = closeModal;
+closeModal = function(){
+  if(window._mzaPlantasCmpLayer) window._mzaPlantasCmpLayer.clearLayers();
+  const cmpCard = $('mzaPlantasCmpCard');
+  if(cmpCard) cmpCard.style.display = 'none';
+  return _closeModalV55();
+};
+</script>
+
 </html>
