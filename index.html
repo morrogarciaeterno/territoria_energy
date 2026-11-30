@@ -4348,17 +4348,82 @@ async function cuyoGet(u) {
   }
 }
 
-async function cuyoGetAreasGIS() {
-  for (const u of [
-    API + '/api/mendoza/produccion-areas?limite=5000',
-    API + '/api/mendoza/areas?limite=5000',
-    API + '/api/mendoza/areas'
-  ]) {
-    const a = await cuyoGet(u);
-    const geo = a.filter(f => f && f.geometry && f.geometry.type);
-    if (geo.length) return a;
+function cuyoNormalizeGeom(geom) {
+  if (!geom || typeof geom !== 'object') return null;
+  if (geom.type === 'Feature') return cuyoNormalizeGeom(geom.geometry);
+  if (geom.type === 'FeatureCollection') {
+    const geoms = (geom.features || []).map(x => cuyoNormalizeGeom(x?.geometry)).filter(Boolean);
+    return geoms.length ? { type: 'GeometryCollection', geometries: geoms } : null;
   }
-  return [];
+  if (geom.type === 'GeometryCollection') {
+    const geoms = (geom.geometries || []).map(cuyoNormalizeGeom).filter(Boolean);
+    return geoms.length ? { type: 'GeometryCollection', geometries: geoms } : null;
+  }
+  if (!Array.isArray(geom.coordinates)) return null;
+
+  // Fix if coordinates are [lat, lon] instead of [lon, lat]
+  const swapLonLat = c => {
+    if (!Array.isArray(c)) return c;
+    if (c.length >= 2 && typeof c[0] === 'number' && typeof c[1] === 'number') {
+      const a = Number(c[0]), b = Number(c[1]);
+      // In Argentina, lat is roughly -56..-21 and lon is roughly -74..-53
+      if (a < -20 && a > -60 && b < -50 && b > -76) {
+        return [b, a];
+      }
+      return [a, b];
+    }
+    return c.map(swapLonLat);
+  };
+
+  return {
+    type: geom.type,
+    coordinates: swapLonLat(geom.coordinates)
+  };
+}
+
+async function cuyoGetAreasGIS() {
+  const urls = [
+    API + '/api/mendoza/areas?limite=5000',
+    API + '/api/mendoza/areas',
+    API + '/api/mendoza/produccion-areas?limite=5000'
+  ];
+  const merged = [];
+  const seen = new Set();
+
+  for (const u of urls) {
+    const list = await cuyoGet(u);
+    for (const f of list) {
+      if (!f || typeof f !== 'object') continue;
+      const p = f.properties || {};
+      const g = cuyoNormalizeGeom(f.geometry);
+      if (!g) continue;
+      const nom = String(p.nombre_area || p.area || p.AREA || p.NOMBRE || p.nombre || f.id || '').trim().toUpperCase();
+      const isPoly = g.type === 'Polygon' || g.type === 'MultiPolygon' || g.type === 'GeometryCollection';
+      const key = nom || JSON.stringify(g).slice(0, 120);
+      if (seen.has(key)) {
+        // Prefer polygon geometry over point if duplicate
+        const existingIdx = merged.findIndex(m => {
+          const mp = m.properties || {};
+          const mNom = String(mp.nombre_area || mp.area || mp.AREA || mp.NOMBRE || mp.nombre || m.id || '').trim().toUpperCase();
+          return (mNom && nom && mNom === nom);
+        });
+        if (existingIdx >= 0) {
+          const exG = merged[existingIdx].geometry;
+          const exIsPoly = exG && (exG.type === 'Polygon' || exG.type === 'MultiPolygon');
+          if (!exIsPoly && isPoly) {
+            merged[existingIdx] = { ...f, geometry: g, properties: { ...p, ...merged[existingIdx].properties } };
+          }
+          continue;
+        }
+      }
+      seen.add(key);
+      merged.push({ ...f, geometry: g, properties: p });
+    }
+    if (merged.filter(x => x.geometry && (x.geometry.type === 'Polygon' || x.geometry.type === 'MultiPolygon')).length >= 10) {
+      break;
+    }
+  }
+  return merged;
 }
 
 function cuyoNormArea(v) {
@@ -4497,12 +4562,16 @@ function actualizarCuyo() {
   const areasMatched = (d.areas || []).filter(x => showAllAreas || cuyoAreaPertenece(x, op, a, areaNames));
   let areasDibujadas = 0;
 
+  const areaSvgRenderer = L.svg({ padding: 0.5 });
   if ($('cuyoAreas')?.checked) {
     areasMatched.forEach(x => {
-      if (!x.geometry) return;
+      const gNorm = cuyoNormalizeGeom(x?.geometry);
+      if (!gNorm) return;
       areasDibujadas++;
-      const z = L.geoJSON(x, {
-        style: { color: '#f4b544', weight: 2.5, opacity: 1, fillColor: '#f4b544', fillOpacity: 0.14 }
+      const featNorm = { ...x, geometry: gNorm };
+      const z = L.geoJSON(featNorm, {
+        renderer: areaSvgRenderer,
+        style: { color: '#f4b544', weight: 2.6, opacity: 1, fillColor: '#f4b544', fillOpacity: 0.16 }
       })
         .bindTooltip('ÁREA · ' + esc(cuyoName(x, 'Área')))
         .on('click', () => {
