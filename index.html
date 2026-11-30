@@ -490,8 +490,8 @@ footer{
           </div>
         </div>
         <div class="launch rn-grid">
-          <button onclick="openRioNegroModule('ambos')"><div class="btn-top"><span class="btn-ico" style="color:#24d6d0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="4"/><circle cx="16" cy="9" r="3"/><path d="M3 19h18"/></svg></span><b>ÁREAS + POZOS</b></div><small>Áreas y pozos juntos en el mapa RN</small></button>
-          <button onclick="openRioNegroModule('pozos')"><div class="btn-top"><span class="btn-ico" style="color:#24d6d0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20l4-9 4 9"/><path d="M7.5 15h5"/><path d="M5 10l12-5"/><circle cx="17.5" cy="4.8" r="1.8"/><path d="M18.5 6.5v6"/><path d="M17 12.5h3"/></svg></span><b>POZOS</b></div><small>Padrón y producción Cap. IV RN</small></button>
+                    <button onclick="openRioNegroModule('pozos')"><div class="btn-top"><span class="btn-ico" style="color:#24d6d0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20l4-9 4 9"/><path d="M7.5 15h5"/><path d="M5 10l12-5"/><circle cx="17.5" cy="4.8" r="1.8"/><path d="M18.5 6.5v6"/><path d="M17 12.5h3"/></svg></span><b>POZOS</b></div><small>Padrón y producción Cap. IV RN</small></button>
+          <button onclick="openRioNegroModule('instalaciones')"><div class="btn-top"><span class="btn-ico" style="color:#a78bfa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20V10l6 3V8l6 3V5h6v15H3z"/><path d="M7 16h2m4 0h2m4 0h1"/></svg></span><b>INSTALACIONES</b></div><small>Instalaciones declaradas / sin mapa</small></button>
           <button onclick="openRioNegroModule('areas')"><div class="btn-top"><span class="btn-ico" style="color:#f4b544"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6-2 4 2 6-2v14l-6 2-4-2-6 2V6z"/><path d="M10 4v14m4-12v14"/></svg></span><b>ÁREAS + PROD.</b></div><small>Concesiones y volúmenes acumulados</small></button>
           <button onclick="openRioNegroModule('ductos')"><div class="btn-top"><span class="btn-ico" style="color:#58e6e0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h6a2 2 0 0 0 2-2V5h4v4a4 4 0 0 1-4 4H8v5H4V9z"/><path d="M16 14h4v5h-4z"/></svg></span><b>DUCTOS RES. 319</b></div><small>Trazas oficiales en Río Negro</small></button>
           <button onclick="openEstadisticas('TODAS','RIO NEGRO')"><div class="btn-top"><span class="btn-ico" style="color:#31d67b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="6" rx="1"/><rect x="11" y="7" width="3" height="10" rx="1"/><rect x="16" y="4" width="3" height="13" rx="1"/></svg></span><b>ESTADÍSTICAS</b></div><small>12 meses, MoM y rankings RN</small></button>
@@ -500,7 +500,7 @@ footer{
     </div>
   </main>
 
-  <footer><span>TERRITORIA ENERGY</span><span>SCADA HMI · NEUQUÉN · MENDOZA · RÍO NEGRO · RES. 319/93</span><span id="foot">SISTEMA LISTO · V80</span></footer>
+  <footer><span>TERRITORIA ENERGY</span><span>SCADA HMI · NEUQUÉN · MENDOZA · RÍO NEGRO · RES. 319/93</span><span id="foot">SISTEMA LISTO · V97</span></footer>
 </div>
 
 <div class="modal" id="modal">
@@ -1224,13 +1224,109 @@ async function openCuyanaModule(sub){
   if(sub==='plantas'){await loadMendozaPlantas();return}
 }
 
+const RN_PREPROCESSOR_API = "https://territoria-energy-preprocessor.elexpreso17.workers.dev";
+const rnFallbackCache = { areas:null, pozos:null, ductos:null };
+function rnCacheKey(kind){return 'territoria_rn_'+kind+'_v1'}
+function rnSaveFallback(kind,j){
+  if(!j || !Array.isArray(j.features) || !j.features.length)return;
+  rnFallbackCache[kind]=j;
+  try{localStorage.setItem(rnCacheKey(kind),JSON.stringify({savedAt:Date.now(),data:j}));}catch(_){}
+}
+function rnReadFallback(kind){
+  if(rnFallbackCache[kind])return rnFallbackCache[kind];
+  try{const x=JSON.parse(localStorage.getItem(rnCacheKey(kind))||'null');if(x&&x.data&&Array.isArray(x.data.features)&&x.data.features.length){rnFallbackCache[kind]=x.data;return x.data}}catch(_){}
+  return null;
+}
+async function rnFetchSingleEndpoint(baseUrl, pathWithQuery, timeoutMs=7000){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    const r=await fetch(baseUrl + pathWithQuery, {cache:'no-store', signal:ctrl.signal});
+    const j=await r.json();
+    if(!r.ok || !j.ok || !Array.isArray(j.features)) throw Error(j.error || ('HTTP '+r.status));
+    return j;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+async function rnFetchWithFallback(kind, pathWithQuery, timeoutMs=7000){
+  try{
+    const jPre = await rnFetchSingleEndpoint(RN_PREPROCESSOR_API, pathWithQuery, timeoutMs);
+    if(jPre.features.length){
+      rnSaveFallback(kind, jPre);
+      return {...jPre, _fallback:false, _source:'KV_PREPROCESSOR'};
+    }
+    return {...jPre, _fallback:false, _source:'KV_PREPROCESSOR_EMPTY'};
+  }catch(_){}
+
+  try{
+    const jApi = await rnFetchSingleEndpoint(API, pathWithQuery, timeoutMs);
+    if(jApi.features.length){
+      rnSaveFallback(kind, jApi);
+      return {...jApi, _fallback:false, _source:'MAIN_API'};
+    }
+  }catch(e){
+    const cached=rnReadFallback(kind);
+    if(cached)return {...cached, _fallback:true, _source:'LOCAL_CACHE', _fallback_reason:(e&&e.name==='AbortError')?'timeout':String(e&&e.message||e)};
+    throw Error(e && e.name==='AbortError' ? 'Sin respuesta rápida del preprocesador KV ni de la API principal (verificá /process-rionegro en el preprocesador).' : (e.message||'Sin datos de Río Negro'));
+  }
+
+  const cached=rnReadFallback(kind);
+  if(cached)return {...cached, _fallback:true, _source:'LOCAL_CACHE'};
+  throw Error('Sin registros disponibles para Río Negro ('+kind+'). Ejecutá /process-rionegro en el preprocesador.');
+}
+function rnFallbackNotice(j){return j&&j._fallback?'<div class="banner"><b>MODO RESPALDO · RÍO NEGRO</b><small>La fuente principal no respondió. Se muestran los últimos datos válidos guardados en este navegador.</small></div>':''}
+
 function rnSubtabs(active){
-  return `<div class="subtabs">
-    <button ${active==='ambos'?'class="active"':''} onclick="loadRioNegroAmbos()">ÁREAS + POZOS</button>
-    <button ${active==='areas'?'class="active"':''} onclick="loadRioNegroAreas()">SOLO ÁREAS</button>
-    <button ${active==='pozos'?'class="active"':''} onclick="loadRioNegroPozos()">SOLO POZOS</button>
-    <button onclick="openEstadisticas('TODAS','RIO NEGRO')">ESTADÍSTICAS</button>
+  return `<div class="subtabs" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <button ${active==='areas'?'class="active"':''} onclick="loadRioNegroAreas()"><span><i class="dot-lg" style="background:#f4b544;margin-right:6px"></i>ÁREAS</span></button>
+    <button ${active==='pozos'?'class="active"':''} onclick="loadRioNegroPozos()"><span><i class="dot-lg" style="background:#24d6d0;margin-right:6px"></i>POZOS</span></button>
+    <button ${active==='instalaciones'?'class="active"':''} onclick="openRioNegroModule('instalaciones')"><span><i class="dot-lg" style="background:#a78bfa;margin-right:6px"></i>INSTALACIONES</span></button>
+    <button ${active==='ductos'?'class="active"':''} onclick="openRioNegroDuctos()"><span><i class="dot-lg" style="background:#31d67b;margin-right:6px"></i>OLEODUCTOS</span></button>
   </div>`;
+}
+
+async function loadRioNegroInstalaciones(){
+  const seq=++rnReqSeq;
+  resetVisualGlobalV37();
+  satSeq++;heatSeq++;wxSeq++;setStatsLayout(false);current='rnInstalaciones';
+  $('modal').classList.add('open');initMap();map.invalidateSize();
+  $('title').textContent='RÍO NEGRO · INSTALACIONES (CAP. IV / RES. 319)';
+  $('layer').textContent='INSTALACIONES RÍO NEGRO';
+  map.setView([-39.2,-67.8],8);
+  $('detail').innerHTML=rnSubtabs('instalaciones')+'<div class="loading">Cargando instalaciones de Río Negro…</div>';
+  try{
+    let j={ok:true,features:[]};
+    try{j=await rnFetchWithFallback('plantas','/api/rionegro/plantas?limite=2000',4000);}catch(_){}
+    if(seq!==rnReqSeq)return;
+    let feats=j.features||[];
+    if(!feats.length){
+      const fromStats=await rnPozosFromStatsFallback();
+      if(seq!==rnReqSeq)return;
+      if(fromStats.length){
+        const areasMap=new Map();
+        for(const f of fromStats){
+          const p=f.properties||{};
+          const ar=String(p.area||'').trim();
+          if(!ar)continue;
+          const k=normOp(ar);
+          if(!areasMap.has(k)){
+            areasMap.set(k,{nombre_area:ar,area:ar,provincia:'RIO NEGRO',operador:p.empresa||'',periodo:p.periodo||'',pozos_activos:1,sin_ubicacion_mapa:true});
+          } else {
+            areasMap.get(k).pozos_activos += 1;
+          }
+        }
+        feats=[...areasMap.values()].map((rowObj,idx)=>({type:'Feature',id:'rn-inst-area-'+idx,geometry:null,properties:rowObj}));
+      }
+    }
+    raw=feats;
+    window._rnLastFallbackNotice='<div class="banner"><b>INSTALACIONES · RÍO NEGRO</b><small>Mostrando registros disponibles sin requerir coordenada de mapa.</small></div>';
+    $('layer').textContent='INSTALACIONES RN';
+    buildCuencaFilters();renderCuencaLayer(true);
+  }catch(e){
+    if(seq!==rnReqSeq)return;
+    $('detail').innerHTML=rnSubtabs('instalaciones')+'<div class="loading err">'+esc(e.message)+'</div>';
+  }
 }
 
 async function openRioNegroModule(sub){
@@ -1240,6 +1336,7 @@ async function openRioNegroModule(sub){
   if(sub==='ambos'){await loadRioNegroAmbos();return}
   if(sub==='areas'){await loadRioNegroAreas();return}
   if(sub==='pozos'){await loadRioNegroPozos();return}
+  if(sub==='instalaciones'){await loadRioNegroInstalaciones();return}
   await openRioNegroDuctos();
 }
 
@@ -1253,16 +1350,14 @@ async function loadRioNegroAmbos(){
   map.setView([-39.2,-67.8],8);
   $('detail').innerHTML=rnSubtabs('ambos')+'<div class="loading">Cargando áreas y pozos de Río Negro…</div>';
   try{
-    const [rA,rP]=await Promise.all([
-      fetch(API+'/api/rionegro/areas',{cache:'no-store'}),
-      fetch(API+'/api/rionegro/pozos?limite=2000',{cache:'no-store'})
+    const [jA,jP]=await Promise.all([
+      rnFetchWithFallback('areas','/api/rionegro/areas'),
+      rnFetchWithFallback('pozos','/api/rionegro/pozos?limite=2000')
     ]);
-    const [jA,jP]=await Promise.all([rA.json(),rP.json()]);
     if(seq!==rnReqSeq)return;
-    if(!rA.ok||!jA.ok)throw Error(jA.error||'Error cargando áreas de Río Negro');
-    if(!rP.ok||!jP.ok)throw Error(jP.error||'Error cargando pozos de Río Negro');
     rnAreasData=jA.features||[];
     rnPozosData=jP.features||[];
+    window._rnLastFallbackNotice=(jA._fallback||jP._fallback)?'<div class="banner"><b>MODO RESPALDO · RÍO NEGRO</b><small>Se muestran los últimos datos válidos guardados en este navegador.</small></div>':'';
     raw=[...rnAreasData,...rnPozosData];
     buildCuencaFilters();
     renderRioNegroCombined(true);
@@ -1367,6 +1462,7 @@ function renderRioNegroCombined(fit){
 
 async function openRioNegroDuctos(){
   const seq=++rnReqSeq;
+  resetVisualGlobalV37();
   statsSeq++;satSeq++;heatSeq++;wxSeq++;setStatsLayout(false);wellMode=false;current='rnDuctos';
   $('modal').classList.add('open');
   $('title').textContent='RÍO NEGRO · DUCTOS RES. 319/93';
@@ -1375,32 +1471,114 @@ async function openRioNegroDuctos(){
   map.setView([-39.6,-67.8],7);
   $('detail').innerHTML=rnSubtabs('ductos')+'<div class="loading">Consultando ductos oficiales en Río Negro…</div>';
   try{
-    const r=await fetch(API+'/api/rionegro/ductos?limite=10000',{cache:'no-store'});
-    const j=await r.json();
+    let j={ok:true,features:[]};
+    try{j=await rnFetchWithFallback('ductos','/api/rionegro/ductos?limite=10000',4000);}catch(_){}
     if(seq!==rnReqSeq)return;
-    if(!r.ok||!j.ok)throw Error(j.error||'Sin respuesta');
-    raw=j.features||[];
-    $('layer').textContent=j.layer||'DUCTOS RES. 319';
-    window._mzaPlantasVista='none';mzaPlantasFilter='all';buildCuencaFilters();mzaPlantasConfigurarComparador();
+    let feats=j.features||[];
+    if(!feats.length){
+      const fromStats=await rnPozosFromStatsFallback();
+      if(seq!==rnReqSeq)return;
+      if(fromStats.length){
+        const areasMap=new Map();
+        for(const f of fromStats){
+          const p=f.properties||{};
+          const ar=String(p.area||'').trim();
+          if(!ar)continue;
+          const k=normOp(ar);
+          if(!areasMap.has(k)){
+            areasMap.set(k,{nombre_tramo:ar,area:ar,provincia:'RIO NEGRO',operador:p.empresa||'',periodo:p.periodo||'',sin_ubicacion_mapa:true});
+          }
+        }
+        feats=[...areasMap.values()].map((rowObj,idx)=>({type:'Feature',id:'rn-ducto-area-'+idx,geometry:null,properties:rowObj}));
+      }
+    }
+    raw=feats;window._rnLastFallbackNotice='<div class="banner"><b>OLEODUCTOS · RÍO NEGRO</b><small>Mostrando registros disponibles sin requerir traza en mapa.</small></div>';
+    $('layer').textContent=(j.layer||'DUCTOS RES. 319')+(j._fallback?' · RESPALDO':'');
+    buildCuencaFilters();renderCuencaLayer(true);
   }catch(e){
     if(seq!==rnReqSeq)return;
     $('detail').innerHTML=rnSubtabs('ductos')+'<div class="loading err">'+esc(e.message)+'</div>';
   }
 }
 
+async function rnAreasFromSourcesFallback(){
+  const out = [];
+  const seen = new Set();
+  const addArea = (obj, geom=null) => {
+    const nom = String(obj.nombre_area || obj.area || obj.AREA || obj.NOMBRE || '').trim();
+    if(!nom) return;
+    const k = normOp(nom);
+    if(seen.has(k)) return;
+    seen.add(k);
+    out.push({
+      type: 'Feature',
+      id: 'rn-area-' + out.length,
+      geometry: geom,
+      properties: {
+        nombre_area: nom,
+        area: nom,
+        operador: String(obj.operador || obj.OPERADOR || obj.empresa || '').trim(),
+        provincia: 'RIO NEGRO',
+        periodo: String(obj.periodo || '').trim(),
+        total_pet_m3: obj.total_pet_m3 ?? obj.prod_pet ?? '',
+        total_gas_m3: obj.total_gas_m3 ?? obj.prod_gas ?? '',
+        pozos_activos: obj.pozos_activos ?? 1,
+        fuente_ref: obj.fuente_ref || 'Cap. IV / Concesiones'
+      }
+    });
+  };
+
+  try{
+    const r = await fetch(API + '/api/mendoza/produccion-areas?limite=5000', {cache:'no-store'});
+    const j = await r.json();
+    if(r.ok && j && Array.isArray(j.features)){
+      for(const f of j.features){
+        const p = f.properties || {};
+        const prov = normOp(p.provincia || p.PROVINCIA || '');
+        if(prov.includes('RIO NEGRO')){
+          addArea({ ...p, fuente_ref: 'produccion-hidrocarburos-concesiones-de-explotacion / Cap. IV' }, f.geometry || null);
+        }
+      }
+    }
+  }catch(_){}
+
+  const fromPozos = await rnPozosFromStatsFallback();
+  for(const fp of fromPozos){
+    const p = fp.properties || {};
+    addArea({ ...p, fuente_ref: 'energia-produccion-petroleo-gas-por-pozo-capitulo-iv' }, fp.geometry || null);
+  }
+
+  return out;
+}
+
 async function loadRioNegroAreas(){
   const seq=++rnReqSeq;
+  resetVisualGlobalV37();
   satSeq++;heatSeq++;wxSeq++;setStatsLayout(false);current='rnAreas';
+  $('modal').classList.add('open');initMap();map.invalidateSize();
   $('title').textContent='RÍO NEGRO · ÁREAS PRODUCTIVAS (CAP. IV)';
   $('layer').textContent='ÁREAS RÍO NEGRO';
   map.setView([-39.2,-67.8],8);
   $('detail').innerHTML=rnSubtabs('areas')+'<div class="loading">Cargando áreas de Río Negro…</div>';
   try{
-    const r=await fetch(API+'/api/rionegro/areas',{cache:'no-store'}),j=await r.json();
+    let j={ok:true,features:[]};
+    try{j=await rnFetchWithFallback('areas','/api/rionegro/areas',4500);}catch(_){}
     if(seq!==rnReqSeq)return;
-    if(!r.ok||!j.ok)throw Error(j.error||'Sin respuesta');
-    raw=j.features||[];
-    $('layer').textContent=j.layer||'CAPÍTULO IV · RN';
+    let feats=j.features||[];
+    let usedFallback=false;
+    if(!feats.length){
+      const altAreas=await rnAreasFromSourcesFallback();
+      if(seq!==rnReqSeq)return;
+      if(altAreas.length){
+        feats=altAreas;
+        usedFallback=true;
+      }
+    }
+    raw=feats;
+    window._rnLastFallbackNotice=usedFallback
+      ? '<div class="banner"><b>ÁREAS · RÍO NEGRO (CAP. IV / CONCESIONES)</b><small>Mostrando áreas disponibles desde fuentes oficiales sin requerir polígono en mapa.</small></div>'
+      : rnFallbackNotice(j);
+    $('layer').textContent=(j.layer||'CAPÍTULO IV · RN')+(usedFallback?' · FUENTES OFICIALES':(j._fallback?' · RESPALDO':''));
     buildCuencaFilters();renderCuencaLayer(true);
   }catch(e){
     if(seq!==rnReqSeq)return;
@@ -1408,24 +1586,111 @@ async function loadRioNegroAreas(){
   }
 }
 
+async function rnPozosFromStatsFallback(){
+  const endpoints = [
+    RN_PREPROCESSOR_API + '/api/estadisticas?provincia=RIO%20NEGRO&top=100',
+    RN_PREPROCESSOR_API + '/api/estadisticas?provincia=RIO%20NEGRO',
+    API + '/api/estadisticas?provincia=RIO%20NEGRO&top=100'
+  ];
+  let st = null;
+  for(const u of endpoints){
+    try{
+      const ctrl = new AbortController();
+      const t = setTimeout(()=>ctrl.abort(), 7000);
+      try{
+        const r = await fetch(u, {cache:'no-store', signal:ctrl.signal});
+        const j = await r.json();
+        if(r.ok && j && j.ok && (Array.isArray(j.ranking_pozos_oil) || Array.isArray(j.ranking_pozos_gas))){
+          st = j;
+          break;
+        }
+      }finally{
+        clearTimeout(t);
+      }
+    }catch(_){}
+  }
+  if(!st) return [];
+  const perLbl = st.periodo?.label || '';
+  const byKey = new Map();
+  const addItem = (it, fluidHint) => {
+    const sig = String(it?.sigla || '').trim();
+    if(!sig) return;
+    const k = normOp(sig);
+    if(!byKey.has(k)){
+      byKey.set(k, {
+        sigla: sig,
+        empresa: String(it.empresa || '').trim(),
+        area: String(it.area || '').trim(),
+        yacimiento: String(it.yacimiento || it.area || '').trim(),
+        provincia: 'RIO NEGRO',
+        cuenca: 'NEUQUINA / RN',
+        periodo: perLbl,
+        prod_pet: it.petroleo_m3 ?? it.petroleo_bbl_d ?? '',
+        prod_gas: it.gas_miles_m3 ?? '',
+        fluido_declarado: fluidHint,
+        sin_ubicacion_mapa: true
+      });
+    } else {
+      const cur = byKey.get(k);
+      if(!cur.empresa && it.empresa) cur.empresa = String(it.empresa).trim();
+      if(!cur.area && it.area) cur.area = String(it.area).trim();
+      if((cur.prod_pet === '' || cur.prod_pet == null) && (it.petroleo_m3 != null || it.petroleo_bbl_d != null)){
+        cur.prod_pet = it.petroleo_m3 ?? it.petroleo_bbl_d;
+      }
+      if((cur.prod_gas === '' || cur.prod_gas == null) && it.gas_miles_m3 != null){
+        cur.prod_gas = it.gas_miles_m3;
+      }
+    }
+  };
+  for(const x of (st.ranking_pozos_oil || [])) addItem(x, 'PETRÓLEO');
+  for(const x of (st.ranking_pozos_gas || [])) addItem(x, 'GAS');
+  return [...byKey.values()].map((propsRow, idx) => ({
+    type: 'Feature',
+    id: 'rn-stat-pozo-' + idx,
+    geometry: null,
+    properties: propsRow
+  }));
+}
+
 async function loadRioNegroPozos(){
   const seq=++rnReqSeq;
+  resetVisualGlobalV37();
   satSeq++;heatSeq++;wxSeq++;setStatsLayout(false);current='rnPozos';
+  $('modal').classList.add('open');initMap();map.invalidateSize();
   $('title').textContent='RÍO NEGRO · POZOS DECLARADOS (CAP. IV)';
   $('layer').textContent='POZOS RÍO NEGRO';
   map.setView([-39.2,-67.8],8);
   $('detail').innerHTML=rnSubtabs('pozos')+'<div class="loading">Cargando pozos declarados de Río Negro…</div>';
   try{
-    const r=await fetch(API+'/api/rionegro/pozos?limite=2000',{cache:'no-store'}),j=await r.json();
+    const j=await rnFetchWithFallback('pozos','/api/rionegro/pozos?limite=2000');
     if(seq!==rnReqSeq)return;
-    if(!r.ok||!j.ok)throw Error(j.error||'Sin respuesta');
-    raw=j.features||[];
-    $('layer').textContent=j.layer||'CAPÍTULO IV · RN';
+    let feats=j.features||[];
+    let usedStatsWells=false;
+    if(!feats.length){
+      const fromStats=await rnPozosFromStatsFallback();
+      if(seq!==rnReqSeq)return;
+      if(fromStats.length){
+        feats=fromStats;
+        usedStatsWells=true;
+      }
+    }
+    raw=feats;
+    window._rnLastFallbackNotice=usedStatsWells
+      ? '<div class="banner"><b>POZOS SIN UBICACIÓN EN MAPA · RÍO NEGRO</b><small>Mostrando pozos declarados en Capítulo IV sin coordenada de mapa (sin marcadores).</small></div>'
+      : rnFallbackNotice(j);
+    $('layer').textContent=(j.layer||'CAPÍTULO IV · RN')+(usedStatsWells?' · SIN MAPA':(j._fallback?' · RESPALDO':''));
     buildCuencaFilters();renderCuencaLayer(true);
   }catch(e){
     if(seq!==rnReqSeq)return;
     $('detail').innerHTML=rnSubtabs('pozos')+'<div class="loading err">'+esc(e.message)+'</div>';
   }
+}
+
+function rnLayerLegend(active,total,geoCount){
+  const colors={areas:'#f4b544',pozos:'#24d6d0',ductos:'#31d67b'};
+  const labels={areas:'ÁREAS',pozos:'POZOS',ductos:'OLEODUCTOS'};
+  const color=colors[active]||'#24d6d0',label=labels[active]||'CAPA';
+  return rnSubtabs(active)+`<div class="legend-bar"><span style="color:${color}"><i class="dot-lg" style="background:${color}"></i>${label} (${total})</span><span>${geoCount} con geometría en mapa</span></div>`;
 }
 
 function props(f){return f.properties||{}}
@@ -1947,6 +2212,162 @@ function renderNationalPanel(data,isGas){
   </section>`;
 }
 
+window._allProvincesStatsCache = null;
+
+function m3ToMbblPerDay(m3Val, dias=30){
+  const m3 = Number(m3Val) || 0;
+  const d = Number(dias) || 30;
+  if(m3 <= 0 || d <= 0) return 0;
+  return (m3 * 6.28981) / (d * 1000);
+}
+
+async function ensureNationalProvincesLoaded(){
+  if(window._allProvincesStatsCache) return window._allProvincesStatsCache;
+  try{
+    const [rNat, rNqn, rCuy, rRn, rMzaAreas] = await Promise.all([
+      fetch(API + '/api/estadisticas?top=15', {cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch(API + '/api/estadisticas?cuenca=NEUQUINA&top=15', {cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch(API + '/api/estadisticas?cuenca=CUYANA&top=15', {cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch(RN_PREPROCESSOR_API + '/api/estadisticas?provincia=RIO%20NEGRO&top=15', {cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch(API + '/api/mendoza/produccion-areas?limite=5000', {cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
+    window._allProvincesStatsCache = { nat: rNat, nqn: rNqn, cuy: rCuy, rn: rRn, mzaAreas: rMzaAreas };
+    if(current === 'estadisticas') paintEstadisticas();
+  }catch(_){}
+  return window._allProvincesStatsCache;
+}
+
+function inferProvinciaFromAreaOrSigla(areaStr, siglaStr, data){
+  const explicit = String(data?.filtros?.provincia || data?.provincia || '').trim().toUpperCase();
+  if(explicit) return explicit;
+  const a = String(areaStr || '').toUpperCase();
+  const s = String(siglaStr || '').toUpperCase();
+  if(a.includes('RIO NEGRO') || a.includes('RÍO NEGRO') || s.includes('.RN.')) return 'RÍO NEGRO';
+  if(a.includes('MENDOZA') || a.includes('VIZCACHERAS') || a.includes('TUPUNGATO') || a.includes('LA VENTANA') || a.includes('CEFERINO') || s.includes('.MD.') || s.includes('.MZ.')) return 'MENDOZA';
+  if(a.includes('SANTA CRUZ') || s.includes('.SC.')) return 'SANTA CRUZ';
+  if(a.includes('CHUBUT') || s.includes('.CH.')) return 'CHUBUT';
+  if(a.includes('TIERRA DEL FUEGO') || s.includes('.TF.')) return 'TIERRA DEL FUEGO';
+  if(a.includes('SALTA') || s.includes('.SA.')) return 'SALTA';
+  if(a.includes('JUJUY') || s.includes('.JY.')) return 'JUJUY';
+  if(a.includes('FORMOSA') || s.includes('.FO.')) return 'FORMOSA';
+  if(a.includes('LA PAMPA') || s.includes('.LP.')) return 'LA PAMPA';
+  const c = String(data?.filtros?.cuenca || '').toUpperCase();
+  if(c === 'NEUQUINA') return 'NEUQUÉN';
+  if(c === 'CUYANA') return 'MENDOZA';
+  return 'NEUQUÉN';
+}
+
+function getAllProvincesRanking(data, isGas){
+  const valKey = isGas ? 'gas_miles_m3' : 'petroleo_mbbl_d';
+  const provMap = new Map();
+
+  const setProvVal = (prov, v, wellsCount=0) => {
+    const rawP = String(prov || '').trim().toUpperCase();
+    const normP = rawP.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const k = normP.includes('RIO NEGRO') ? 'RÍO NEGRO' : (normP.includes('NEUQUEN') ? 'NEUQUÉN' : (rawP || 'SIN PROVINCIA'));
+    const num = Number(v) || 0;
+    if(num <= 0) return;
+    if(!provMap.has(k)){
+      provMap.set(k, { provincia: k, total: num, pozos: Number(wellsCount) || 0 });
+    } else {
+      const cur = provMap.get(k);
+      if(num > cur.total) cur.total = num;
+      if((Number(wellsCount) || 0) > cur.pozos) cur.pozos = Number(wellsCount) || 0;
+    }
+  };
+
+  const extra = window._allProvincesStatsCache || {};
+  const basinEndpoints = [
+    { key: 'NEUQUÉN', src: extra.nqn },
+    { key: 'MENDOZA', src: extra.cuy },
+    { key: 'RÍO NEGRO', src: extra.rn }
+  ];
+
+  for(const b of basinEndpoints){
+    const m = b.src?.resumen_mes;
+    if(m && Number(m[valKey]) > 0){
+      const pozosAct = Number(isGas ? (m.pozos_con_gas ?? m.pozos_con_petroleo) : m.pozos_con_petroleo) || 0;
+      setProvVal(b.key, Number(m[valKey]), pozosAct);
+    }
+  }
+
+  if(!provMap.has('MENDOZA') && extra.mzaAreas && Array.isArray(extra.mzaAreas.features)){
+    let mzaSum = 0;
+    let mzaPozos = 0;
+    const diasRef = Number(data?.periodo?.dias) || 30;
+    for(const f of extra.mzaAreas.features){
+      const p = f.properties || {};
+      mzaPozos += Number(p.pozos_activos) || 0;
+      if(isGas){
+        mzaSum += Number(p.total_gas_m3) || 0;
+      } else {
+        mzaSum += m3ToMbblPerDay(p.total_pet_m3, diasRef);
+      }
+    }
+    if(mzaSum > 0){
+      setProvVal('MENDOZA', mzaSum, mzaPozos);
+    }
+  }
+
+  // Fallback from current data object if basin endpoints haven't loaded yet or for additional provinces
+  const sources = [data, extra.nat].filter(Boolean);
+  for(const src of sources){
+    const m = src.resumen_mes;
+    if(m && Number(m[valKey]) > 0 && !src.filtros?.cuenca && !src.filtros?.provincia){
+      // National summary: only set if no provincial breakdown exists yet
+      if(!provMap.size){
+        setProvVal('NEUQUÉN', Number(m[valKey]), Number(m.pozos_con_petroleo) || 0);
+      }
+    }
+    const areasList = isGas ? (src.ranking_areas_gas || src.ranking_areas || []) : (src.ranking_areas_oil || src.ranking_areas || []);
+    const areaByProv = new Map();
+    for(const a of areasList){
+      const prov = inferProvinciaFromAreaOrSigla(a.area, '', src);
+      const v = Number(a[valKey]) || 0;
+      if(v > 0){
+        areaByProv.set(prov, (areaByProv.get(prov) || 0) + v);
+      }
+    }
+    for(const [prov, sumAreas] of areaByProv.entries()){
+      if(!provMap.has(prov)){
+        setProvVal(prov, sumAreas, 0);
+      }
+    }
+  }
+
+  return [...provMap.values()].filter(x => x.total > 0).sort((a, b) => b.total - a.total);
+}
+
+function renderProvinciasComparativaBlock(data, isGas){
+  if(!data || !data.periodo) return '';
+  if(!window._allProvincesStatsCache) ensureNationalProvincesLoaded();
+  const rankingProv = getAllProvincesRanking(data, isGas);
+  if(!rankingProv.length) return '';
+
+  const unitLbl = isGas ? 'Mm³' : 'Mbbl/d';
+  const totAll = rankingProv.reduce((s, x) => s + x.total, 0) || 1;
+  const maxVal = Math.max(...rankingProv.map(x => x.total), 1);
+
+  const barsHtml = rankingProv.map((pr, idx) => {
+    const pctShare = (pr.total / totAll) * 100;
+    const pctBar = Math.max(3, Math.min(100, (pr.total / maxVal) * 100));
+    const fillCls = idx === 0 ? '' : (idx === 1 ? 'a' : 'g');
+    return `<div class="bar-item" style="margin-bottom:8px">
+      <div class="bar-top">
+        <b>${idx + 1}. ${esc(pr.provincia)}</b>
+        <span>${formatNum(pr.total)} ${esc(unitLbl)} (${formatNum(pctShare)}%)</span>
+      </div>
+      <div class="bar-sub">${pr.pozos > 0 ? formatNum(pr.pozos) + ' pozos activos · ' : ''}Participación: ${formatNum(pctShare)}%</div>
+      <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pctBar.toFixed(1)}%"></div></div>
+    </div>`;
+  }).join('');
+
+  return `<div class="control-card" style="min-height:310px">
+    <div class="control-head"><b>PROVINCIAS · ${isGas ? 'GAS (Mm³)' : 'PETRÓLEO (Mbbl/d)'}</b><em>${rankingProv.length} PROVINCIAS · ${esc(unitLbl)}</em></div>
+    ${barsHtml}
+  </div>`;
+}
+
 function paintEstadisticas(){
   if(current!=='estadisticas')return;
   const scope=statsScopeKey();
@@ -2139,32 +2560,23 @@ function paintEstadisticas(){
           </div>`
         : '';
 
+      const provCard = renderProvinciasComparativaBlock(activeData, isGas);
       const topRow = [c1, c2].filter(Boolean);
       const topRowHtml = topRow.length ? `<div class="control-circles">${topRow.join('')}</div>` : '';
 
-      const bottomRowItems = (statsCuenca === 'NEUQUINA' && !statsProvincia)
-        ? [c3, topPozosRightCard].filter(Boolean)
-        : [c3].filter(Boolean);
-      const bottomRowHtml = bottomRowItems.length ? `<div class="control-circles">${bottomRowItems.join('')}</div>` : '';
-
-      let extraCuyanaOrOther = '';
-      if (pozosActivos.length && statsCuenca === 'CUYANA' && !statsProvincia) {
-        extraCuyanaOrOther = `<div class="stats-grid" style="grid-template-columns:minmax(0,1fr);margin-top:10px">
-          <div class="stats-panel">
-            <div class="stat-title"><b>TOP POZOS · ${isGas?'GAS (Mm³)':'PETRÓLEO (bbl/d)'}</b><span>${esc(activeData.periodo.label)}</span></div>
+      const bottomLeftCard = (statsCuenca === 'NEUQUINA' && !statsProvincia && pozosActivos.length)
+        ? topPozosRightCard
+        : (c3 || (pozosActivos.length ? `<div class="control-card" style="min-height:310px">
+            <div class="control-head"><b>TOP POZOS · ${isGas?'GAS (Mm³)':'PETRÓLEO (bbl/d)'}</b><em>${esc(activeData.periodo.label)}</em></div>
             ${renderBarsHtml(pozosActivos, 'sigla', pozoValKey, pozoUnit, isGas ? 'g' : '', 8, x => [x.empresa ? 'Op: ' + x.empresa : '', x.area ? 'Área: ' + x.area : ''].filter(Boolean).join(' · '))}
-          </div>
-        </div>`;
-      } else if (pozosActivos.length && !(statsCuenca === 'NEUQUINA' && !statsProvincia)) {
-        extraCuyanaOrOther = `<div class="stats-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">
-          <div class="stats-panel">
-            <div class="stat-title"><b>TOP POZOS · ${isGas?'GAS (Mm³)':'PETRÓLEO (bbl/d)'}</b><span>${esc(activeData.periodo.label)}</span></div>
-            ${renderBarsHtml(pozosActivos, 'sigla', pozoValKey, pozoUnit, isGas ? 'g' : '', 8, x => [x.empresa ? 'Op: ' + x.empresa : '', x.area ? 'Área: ' + x.area : ''].filter(Boolean).join(' · '))}
-          </div>
-        </div>`;
-      }
+          </div>` : ''));
 
-      return topRowHtml + bottomRowHtml + extraCuyanaOrOther;
+      const sideBySideItems = [bottomLeftCard, provCard].filter(Boolean);
+      const sideBySideHtml = sideBySideItems.length
+        ? `<div class="control-circles" style="grid-template-columns:repeat(${sideBySideItems.length},minmax(0,1fr))">${sideBySideItems.join('')}</div>`
+        : '';
+
+      return topRowHtml + sideBySideHtml;
     })()}
     ${(statsCuenca === 'NEUQUINA' && !statsProvincia && activeData._nqnConvNc) ? renderNeuquinaConvNoConvBlock(activeData._nqnConvNc, isGas) : ''}
     <div class="prod-foot">Fuente: ${esc(activeData.fuente_serie||activeData.recurso||'Capítulo IV')} · Actualización: ${esc(stamp(activeData.fecha_actualizacion))}</div>
@@ -2817,7 +3229,23 @@ async function loadEstadisticasData(){
       params.set('anio',String(Number(y)));
       params.set('mes',String(Number(m)));
     }
-    const r=await fetch(API+'/api/estadisticas?'+params.toString(),{cache:'no-store'}),j=await r.json();
+    const statsBaseUrl = (statsProvincia === 'RIO NEGRO') ? RN_PREPROCESSOR_API : API;
+    let r, j;
+    try{
+      r=await fetch(statsBaseUrl+'/api/estadisticas?'+params.toString(),{cache:'no-store'});
+      j=await r.json();
+      if((!r.ok || !j.ok) && statsBaseUrl !== API){
+        r=await fetch(API+'/api/estadisticas?'+params.toString(),{cache:'no-store'});
+        j=await r.json();
+      }
+    }catch(errPre){
+      if(statsBaseUrl !== API){
+        r=await fetch(API+'/api/estadisticas?'+params.toString(),{cache:'no-store'});
+        j=await r.json();
+      } else {
+        throw errPre;
+      }
+    }
     if(seq!==statsSeq||current!=='estadisticas')return;
     if(!r.ok||!j.ok)throw Error(j.error||'Error consultando estadísticas');
     statsCache[cacheKey]=j;
@@ -3072,6 +3500,27 @@ function renderCuencaLayer(fit, skipInitialDuctosDraw=false){
     return;
   }
 
+  if(['rnAreas','rnPozos','rnInstalaciones','rnDuctos'].includes(current)){
+    const active=current==='rnAreas'?'areas':current==='rnPozos'?'pozos':current==='rnInstalaciones'?'instalaciones':'ductos';
+    if(list.length > 0 && geoItems.length === 0){
+      const listaHtml = list.slice(0, 60).map((f, idx) => {
+        const p = f.properties || {};
+        const nom = p.sigla || p.SIGLA || p.WELL_NAME || p.nombre_area || p.nombre_tramo || p.area || ('Elemento #' + (idx + 1));
+        const op = p.empresa || p.operador || p.OPERADOR || 'Sin operadora';
+        const ar = p.area || p.AREA || '';
+        return `<div class="bar-item" style="cursor:pointer;padding:5px;border-radius:4px" onclick="showRioNegroFallbackItem(${raw.indexOf(f)})"><div class="bar-top"><b>${idx+1}. ${esc(nom)}</b><span>${esc(op)}</span></div><div class="bar-sub">${ar?'Área: '+esc(ar):''}${p.periodo?' · Período: '+esc(p.periodo):''}</div></div>`;
+      }).join('');
+      $('detail').innerHTML = rnLayerLegend(active,list.length,0) + (window._rnLastFallbackNotice||'') +
+        `<div class="stats-panel"><div class="stat-title"><b>${active.toUpperCase()} (SIN UBICACIÓN EN MAPA)</b><span>${list.length} REGISTROS</span></div>${listaHtml}</div>`;
+      return;
+    }
+    const emptyReason = active==='ductos'
+      ? 'El preprocesador informó que el CSV de Capítulo IV no contiene trazas de oleoductos.'
+      : 'El preprocesador finalizó (123.007 líneas de Río Negro · 2026-10), pero guardó 0 registros georreferenciados en KV (revisá las columnas/coordenadas de latitud y longitud en el CSV).';
+    $('detail').innerHTML=rnLayerLegend(active,list.length,geoItems.length)+(window._rnLastFallbackNotice||'')+`<div class="loading">${geoItems.length?`Capa dibujada. Tocá un elemento del mapa para ver el detalle.`:emptyReason}</div>`;
+    return;
+  }
+
   const head=mzaSubtabs(current==='mendozaPozos'?'pozos':current==='mendozaDuctos'?'ductos':current==='mendozaPlantas'?'plantas':'areas');
 
   if(current==='mendozaAreas'){
@@ -3284,6 +3733,14 @@ function showMendozaProductionArea(p,coords=null){
   const areaTitle=p.nombre_area||'Área';
   $('detail').innerHTML=tabs+`<div class="banner"><b>${esc(areaTitle)}</b><small>${esc(p.id_area||p.provincia||'')} · PRODUCCIÓN POR ÁREA</small></div><div class="metrics"><div class="metric"><span>PETRÓLEO</span><strong class="c">${formatNum(p.total_pet_m3)}</strong><small>m³</small></div><div class="metric"><span>GAS</span><strong>${formatNum(p.total_gas_m3)}</strong><small>miles m³</small></div><div class="metric"><span>POZOS ACTIVOS</span><strong>${formatNum(p.pozos_activos)}</strong><small>unidades</small></div></div>${satBlockHtml(coords,areaTitle)}<div class="prod"><div class="kv">${row('Operador',p.operador)}${row('Provincia',p.provincia)}${row('ID área',p.id_area)}${row('Fuente',p.CAPA||'Capítulo IV')}</div></div>`;
   loadSatelitePanel(coords);
+}
+
+function showRioNegroFallbackItem(idx){
+  const feat = Array.isArray(raw) ? raw[idx] : null;
+  const p = feat?.properties || {};
+  const label = current === 'rnDuctos' ? 'Ducto / Área' : (current === 'rnInstalaciones' ? 'Instalación / Área' : 'Pozo');
+  const nom = p.nombre_tramo || p.nombre_area || p.sigla || p.SIGLA || p.WELL_NAME || p.area || label;
+  showMendozaWell({ ...p, sigla: p.sigla || nom }, null);
 }
 
 function showMendozaWell(p,coords=null){
