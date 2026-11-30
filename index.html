@@ -500,7 +500,7 @@ footer{
     </div>
   </main>
 
-  <footer><span>TERRITORIA ENERGY</span><span>SCADA HMI · NEUQUÉN · MENDOZA · RÍO NEGRO · RES. 319/93</span><span id="foot">SISTEMA LISTO · V100</span></footer>
+  <footer><span>TERRITORIA ENERGY</span><span>SCADA HMI · NEUQUÉN · MENDOZA · RÍO NEGRO · RES. 319/93</span><span id="foot">SISTEMA LISTO · V111</span></footer>
 </div>
 
 <div class="modal" id="modal">
@@ -663,7 +663,7 @@ function setMainBaseTile(mode){
 }
 function initMap(){
   if(map)return;
-  map=L.map('map',{maxZoom:19}).setView([-38.4,-69.1],7);
+  map=L.map('map',{maxZoom:19}).setView([-38.75,-69.55],8);
   map.on('click', ev => {
     const items = window._currentRenderItems || [];
     if(!items.length || !ev || !ev.latlng) return;
@@ -1194,7 +1194,7 @@ async function openModule(type){
         if(registrosLocales.length){
           raw=registrosToFeatures(registrosLocales);
           $('layer').textContent=`LOCAL · ${localCortesDisponibles[type]}`;
-          buildGroups();render(true);
+          buildGroups();render(false);if(map){map.invalidateSize();map.setView([-38.75,-69.55],8);}
           cargarComparadorLocalNqn();
           $('apiStatus').textContent='CORTE LOCAL · NEUQUÉN (8085)';
           return;
@@ -1206,7 +1206,7 @@ async function openModule(type){
     if(!r.ok||!j.ok)throw Error(j.error||'Sin respuesta');
     raw=wellMode?(j.registros||[]).map(x=>({type:'Feature',geometry:x.geometria,properties:{...(x.datos||{}),_id:x.id}})):(j.features||[]);
     $('layer').textContent=j.layer||type.toUpperCase();
-    buildGroups();render(true);$('apiStatus').textContent='API ONLINE · NEUQUÉN';
+    buildGroups();render(false);if(map){map.invalidateSize();map.setView([-38.75,-69.55],8);}$('apiStatus').textContent='API ONLINE · NEUQUÉN';
   }catch(e){$('detail').innerHTML='<div class="loading err">'+esc(e.message)+'</div>'}
 }
 
@@ -4816,7 +4816,24 @@ function visorNqnClearForeignLayersV31(){
 }
 function visorNqnClearLayers(){visorNqnEnsure();Object.values(window._visorNqnLayers).forEach(g=>g.clearLayers());visorNqnClearForeignLayersV31();}
 function visorNqnOp(row){return normOp(obtenerOperadorRegistroLocal(row)||operatorOf(row)||'');}
-function visorNqnArea(row){return String(row?.YACIMIENTO||row?.FIELD_NAME||row?.AREA||row?.AREA_LEGAL||row?.NOMBRE||row?.CONCESION||'').trim();}
+function visorNqnMatchOpFlexible(row, opKey){
+  if(!opKey) return true;
+  if(visorNqnOp(row) === opKey) return true;
+  const opTxt = String($('visorNqnOp')?.selectedOptions?.[0]?.textContent || '');
+  const target = normOp(opTxt);
+  if(!target) return false;
+  const vals = [
+    obtenerOperadorRegistroLocal(row), operatorOf(row),
+    row?.OPERADOR, row?.OPERADOR_I, row?.TITULAR, row?.EMPRESA, row?.empresa, row?.operador
+  ].map(normOp).filter(Boolean);
+  return vals.some(v => v === target || v.includes(target) || target.includes(v));
+}
+function visorNqnArea(row){
+  return String(
+    row?.YACIMIENTO || row?.FIELD_NAME || row?.AREA || row?.AREA_LEGAL ||
+    row?.NOMBRE || row?.CONCESION || row?.BLOQUE || row?.yacimiento || row?.area || ''
+  ).trim();
+}
 function visorNqnFeature(row){return registrosToFeatures([row])[0];}
 async function cargarVisorNqnV30(){
   if(current!=='locaciones')return;
@@ -4831,7 +4848,7 @@ async function cargarVisorNqnV30(){
 }
 function llenarAreasVisorNqnV30(){
   const opKey=$('visorNqnOp')?.value||'',sel=$('visorNqnArea');if(!sel)return;
-  const names=new Set();for(const key of ['areas','pozos','loc','plantas'])for(const r of window._visorNqnData[key]||[]){if(opKey&&visorNqnOp(r)!==opKey)continue;const a=visorNqnArea(r);if(a)names.add(a);}
+  const names=new Set();for(const key of ['areas','pozos','loc','plantas'])for(const r of window._visorNqnData[key]||[]){if(opKey&&!visorNqnMatchOpFlexible(r,opKey))continue;const a=visorNqnArea(r);if(a)names.add(a);}
   sel.innerHTML='<option value="">Todas las áreas / yacimientos</option>'+[...names].sort((a,b)=>a.localeCompare(b,'es')).map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('');
 }
 function visorNqnNormAreaV102(v){
@@ -4839,7 +4856,6 @@ function visorNqnNormAreaV102(v){
 }
 function visorNqnAreaBaseV105(v){
   let x=visorNqnNormAreaV102(v);
-  // Los pozos suelen agregar numero y clase al nombre del yacimiento: 1021(h), 18, etc.
   x=x.replace(/\s+\d+[A-Z]*\s*H?$/,'').trim();
   return x;
 }
@@ -4858,38 +4874,113 @@ function visorNqnGeomV102(row){
   }
   return f.geometry;
 }
+function visorNqnPointInRing(pt, ring){
+  let inside = false;
+  const x = pt[0], y = pt[1];
+  for(let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+    const xi = Number(ring[i]?.[0]), yi = Number(ring[i]?.[1]);
+    const xj = Number(ring[j]?.[0]), yj = Number(ring[j]?.[1]);
+    if(![xi, yi, xj, yj].every(Number.isFinite)) continue;
+    const hit = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-12) + xi);
+    if(hit) inside = !inside;
+  }
+  return inside;
+}
+function visorNqnPointInGeom(pt, g){
+  if(!g) return false;
+  if(g.type === 'Polygon'){
+    const rings = g.coordinates || [];
+    if(!rings.length || !visorNqnPointInRing(pt, rings[0])) return false;
+    return !rings.slice(1).some(r => visorNqnPointInRing(pt, r));
+  }
+  if(g.type === 'MultiPolygon'){
+    return (g.coordinates || []).some(poly => {
+      if(!poly?.length || !visorNqnPointInRing(pt, poly[0])) return false;
+      return !poly.slice(1).some(r => visorNqnPointInRing(pt, r));
+    });
+  }
+  if(g.type === 'GeometryCollection'){
+    return (g.geometries || []).some(x => visorNqnPointInGeom(pt, x));
+  }
+  return false;
+}
 function actualizarVisorNqnV30(){
   if(current!=='locaciones')return;visorNqnClearLayers();
   const opKey=$('visorNqnOp')?.value||'',area=$('visorNqnArea')?.value||'';
-  if(!opKey){if(map)map.setView([-38.75,-69.55],8);const st=$('visorNqnStatus');if(st)st.textContent='Mapa limpio · elegí una operadora para comenzar.';return;}
+  if(!opKey && !area){if(map){map.invalidateSize();map.setView([-38.75,-69.55],8);}const st=$('visorNqnStatus');if(st)st.textContent='Mapa limpio · elegí una operadora para comenzar.';return;}
   const enabled=id=>!!$(id)?.checked,bounds=[];
-  const paintPoints=(rows,group,color,radius,label)=>{for(const r of rows){if(visorNqnOp(r)!==opKey||!coincideAreaVisorV30(r,area))continue;const f=visorNqnFeature(r),c=extractLatLon(f.geometry,r);if(!c)continue;const nm=r.WELL_NAME||r.INSTALACIO||r.NOMBRE||r.LOC_NOMBRE||r.SIGLA||label;L.circleMarker([c.lat,c.lon],{radius,color:'#071018',weight:1.4,fillColor:color,fillOpacity:.92}).bindTooltip(`${esc(label)} · ${esc(nm)}<br>${esc(visorNqnArea(r)||'Sin área/yacimiento')}`,{sticky:true}).on('click',()=>show(f)).addTo(group);bounds.push([c.lat,c.lon]);}}
+  const areaGeoms = [];
   let areasDibujadas=0;
-  if(enabled('visorChkAreas')){
-    const areaRenderer=L.svg({padding:0.5});
-    for(const r of window._visorNqnData.areas||[]){
-      const areaOk=coincideAreaVisorV30(r,area);
-      const opOk=visorNqnOp(r)===opKey;
-      // Con area elegida manda el nombre del area; sin area elegida manda la operadora.
-      if(area ? !areaOk : !opOk)continue;
-      const geom=visorNqnGeomV102(r);if(!geom)continue;
-      const gt=String(geom.type||'');
-      if(!['Polygon','MultiPolygon','GeometryCollection'].includes(gt))continue;
+
+  for(const r of window._visorNqnData.areas||[]){
+    const areaOk=coincideAreaVisorV30(r,area);
+    const opOk=visorNqnMatchOpFlexible(r,opKey);
+    if(area ? !areaOk : !opOk)continue;
+    const geom=visorNqnGeomV102(r);if(!geom)continue;
+    const gt=String(geom.type||'');
+    if(!['Polygon','MultiPolygon','GeometryCollection'].includes(gt))continue;
+    areaGeoms.push(geom);
+    if(enabled('visorChkAreas')){
       const f=visorNqnFeature(r);f.geometry=geom;
+      const areaRenderer=L.svg({padding:0.5});
       const gj=L.geoJSON(f,{renderer:areaRenderer,interactive:false,style:{color:'#f4b544',weight:2.2,opacity:.9,fillColor:'#f4b544',fillOpacity:.08}}).addTo(window._visorNqnLayers.areas);
       if(gj.bringToBack)gj.bringToBack();
       if(gj.getBounds().isValid()){bounds.push(gj.getBounds().getSouthWest(),gj.getBounds().getNorthEast());areasDibujadas++;}
     }
   }
-  if(enabled('visorChkPozos'))paintPoints(window._visorNqnData.pozos,window._visorNqnLayers.pozos,'#31d67b',3,'POZO');
-  if(enabled('visorChkLoc'))paintPoints(window._visorNqnData.loc,window._visorNqnLayers.loc,'#24d6d0',6,'ACTIVO / LOCACIÓN');
-  if(enabled('visorChkPlantas'))paintPoints(window._visorNqnData.plantas,window._visorNqnLayers.plantas,'#a66cff',5,'PLANTA');
-  if(bounds.length)map.fitBounds(L.latLngBounds(bounds),{padding:[35,35],maxZoom:12});
-  else map.setView([-38.75,-69.55],8);
-  const st=$('visorNqnStatus');if(st)st.innerHTML=(area?`Vista: ${esc(area)}`:'Vista de infraestructura de la operadora seleccionada.')+(enabled('visorChkAreas')?` · Áreas dibujadas: ${areasDibujadas}`:'');
+
+  const filterNqnRows = rows => (rows || []).filter(r => {
+    if(!area){
+      return !opKey || visorNqnMatchOpFlexible(r, opKey);
+    }
+    // Con área elegida: aceptamos si coincide por nombre de área/yacimiento
+    // o si su coordenada cae dentro del polígono del área (sin descartar por diferencia de operadora).
+    if(coincideAreaVisorV30(r, area)) return true;
+    const f = visorNqnFeature(r);
+    const c = extractLatLon(f?.geometry, r);
+    return !!c && areaGeoms.some(g => visorNqnPointInGeom([c.lon, c.lat], g));
+  });
+
+  const paintPoints=(rows,group,color,radius,label)=>{
+    let cnt = 0;
+    for(const r of filterNqnRows(rows)){
+      const f=visorNqnFeature(r),c=extractLatLon(f?.geometry,r);if(!c)continue;
+      cnt++;
+      const nm=r.WELL_NAME||r.INSTALACIO||r.NOMBRE||r.LOC_NOMBRE||r.SIGLA||label;
+      L.circleMarker([c.lat,c.lon],{radius,color:'#071018',weight:1.4,fillColor:color,fillOpacity:.92})
+        .bindTooltip(`${esc(label)} · ${esc(nm)}<br>${esc(visorNqnArea(r)||'Sin área/yacimiento')}`,{sticky:true})
+        .on('click',()=>show(f))
+        .addTo(group);
+      bounds.push([c.lat,c.lon]);
+    }
+    return cnt;
+  };
+
+  const nPozos = enabled('visorChkPozos') ? paintPoints(window._visorNqnData.pozos,window._visorNqnLayers.pozos,'#31d67b',3,'POZO') : 0;
+  const nLoc = enabled('visorChkLoc') ? paintPoints(window._visorNqnData.loc,window._visorNqnLayers.loc,'#24d6d0',6,'ACTIVO / LOCACIÓN') : 0;
+  const nPlantas = enabled('visorChkPlantas') ? paintPoints(window._visorNqnData.plantas,window._visorNqnLayers.plantas,'#a66cff',5,'PLANTA') : 0;
+
+  const nqnValidBounds = bounds.filter(pt => Array.isArray(pt) ? (pt[0] >= -41.5 && pt[0] <= -36.0 && pt[1] >= -72.0 && pt[1] <= -67.5) : (pt.lat >= -41.5 && pt.lat <= -36.0 && pt.lng >= -72.0 && pt.lng <= -67.5));
+  if(nqnValidBounds.length){
+    map.invalidateSize();
+    map.fitBounds(L.latLngBounds(nqnValidBounds),{padding:[35,35],maxZoom:12});
+  } else if(map){
+    map.invalidateSize();
+    map.setView([-38.75,-69.55],8);
+  }
+  const st=$('visorNqnStatus');
+  if(st)st.innerHTML=`
+    <div class="metrics" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px">
+      <div class="metric"><span>ÁREAS</span><strong style="color:#f4b544">${areasDibujadas}</strong><small>en mapa</small></div>
+      <div class="metric"><span>POZOS</span><strong style="color:#31d67b">${nPozos}</strong><small>en mapa</small></div>
+      <div class="metric"><span>ACTIVOS</span><strong style="color:#24d6d0">${nLoc}</strong><small>en mapa</small></div>
+      <div class="metric"><span>PLANTAS</span><strong style="color:#a66cff">${nPlantas}</strong><small>en mapa</small></div>
+    </div>
+    <div class="prod-foot">${area?`Vista: <b>${esc(area)}</b>`:'Vista de infraestructura de la operadora seleccionada.'}</div>
+  `;
 }
 function onVisorOperadoraV30(){llenarAreasVisorNqnV30();actualizarVisorNqnV30();}
-function limpiarVisorNqnV30(){if($('visorNqnOp'))$('visorNqnOp').value='';if($('visorNqnArea'))$('visorNqnArea').innerHTML='<option value="">Todas las áreas / yacimientos</option>';visorNqnClearLayers();visorNqnClearForeignLayersV31();if(map){map.closePopup();map.setView([-38.75,-69.55],8);}const st=$('visorNqnStatus');if(st)st.textContent='Mapa limpio · elegí una operadora para comenzar.';}
+function limpiarVisorNqnV30(){if($('visorNqnOp'))$('visorNqnOp').value='';if($('visorNqnArea'))$('visorNqnArea').innerHTML='<option value="">Todas las áreas / yacimientos</option>';visorNqnClearLayers();visorNqnClearForeignLayersV31();if(map){map.closePopup();map.invalidateSize();map.setView([-38.75,-69.55],8);}const st=$('visorNqnStatus');if(st)st.textContent='Mapa limpio · elegí una operadora para comenzar.';}
 function configurarVisorNqnV30(){
   if(current!=='locaciones')return;
   visorNqnClearForeignLayersV31();
@@ -4908,7 +4999,7 @@ function areasV34ClearForeign(){
   if(groupLayer)groupLayer.clearLayers();if(window._cmpMarkersLayer)window._cmpMarkersLayer.clearLayers();if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();if(window._visorNqnLayers)Object.values(window._visorNqnLayers).forEach(g=>g.clearLayers());if(ductosAllLayer)ductosAllLayer.clearLayers();if(typeof installationContextLayer!=='undefined'&&installationContextLayer)installationContextLayer.clearLayers();if(mainHeatGroup)mainHeatGroup.clearLayers();
 }
 function areasV34Ensure(){initMap();if(!window._areasV34Layer)window._areasV34Layer=L.layerGroup().addTo(map);}
-function areasV34Clean(){areasV34Ensure();window._areasV34Layer.clearLayers();areasV34ClearForeign();if(map){map.closePopup();map.setView([-38.75,-69.55],8);}const d=$('areasV34Info');if(d)d.innerHTML='<div class="loading">Mapa limpio · elegí una operadora y un área.</div>';}
+function areasV34Clean(){areasV34Ensure();window._areasV34Layer.clearLayers();areasV34ClearForeign();if(map){map.closePopup();map.invalidateSize();map.setView([-38.75,-69.55],8);}const d=$('areasV34Info');if(d)d.innerHTML='<div class="loading">Mapa limpio · elegí una operadora y un área.</div>';}
 function areasV34Op(r){return normOp(obtenerOperadorRegistroLocal(r)||operatorOf(r)||'');}
 function areasV34Name(r){return String(r.NOMBRE||r.AREA||r.AREA_LEGAL||r.BLOQUE||r.CONCESION||'Área').trim();}
 function areasV34FillAreas(){const op=$('areasV34Op')?.value||'',sel=$('areasV34Area');if(!sel)return;const rows=window._areasV34Data.map((r,i)=>({r,i})).filter(x=>!op||areasV34Op(x.r)===op);sel.innerHTML='<option value="">NINGUNA</option>'+rows.sort((a,b)=>areasV34Name(a.r).localeCompare(areasV34Name(b.r),'es')).map(x=>`<option value="${x.i}">${esc(areasV34Name(x.r))}</option>`).join('');areasV34Clean();}
@@ -4944,7 +5035,7 @@ function limpiarPozosV36(){
   if(window._plantCmpLayer)window._plantCmpLayer.clearLayers();
   if(window._ductCmpLayer)window._ductCmpLayer.clearLayers();
   if(mainHeatGroup)mainHeatGroup.clearLayers();
-  if(map){map.closePopup();map.setView([-38.75,-69.55],8);}
+  if(map){map.closePopup();map.invalidateSize();map.setView([-38.75,-69.55],8);}
   const d=$('detail');if(d)d.innerHTML='<div class="loading">Mapa limpio · elegí una operadora/pozo o pulsá MOSTRAR TODOS LOS POZOS.</div>';
 }
 function mostrarTodosPozosV36(){window._pozosV36MostrarTodos=true;_renderPozosV36(false);if(map)map.setView([-38.75,-69.55],8);}
@@ -4986,7 +5077,7 @@ function resetVisualGlobalV37(){
   // títulos inyectados de módulos anteriores
   document.querySelectorAll('.ductos-v28-title,.plantas-v29-title').forEach(x=>x.remove());
   const card=$('localCortesCard');if(card){card.style.display='none';const capa=$('localCmpCapa');if(capa)capa.style.display='';}
-  if(map){map.closePopup();map.setView([-38.75,-69.55],8);}
+  if(map){map.closePopup();map.invalidateSize();map.setView([-38.75,-69.55],8);}
 }
 function limpiarTitulosComparadorV37(mod){
   document.querySelectorAll('.ductos-v28-title,.plantas-v29-title').forEach(x=>x.remove());
@@ -5439,7 +5530,9 @@ function cuyoOp(f) {
 function cuyoArea(f) {
   const p = f?.properties || {};
   return String(
-    p.nombre_area || p.area || p.AREA || p.yacimiento || p.YACIMIENTO || p.concesion || p.CONCESION || p.NOMBRE || ''
+    p.nombre_area || p.area || p.AREA || p.yacimiento || p.YACIMIENTO ||
+    p.yacimiento_padre || p.nombre_yacimiento || p.bloque || p.BLOQUE ||
+    p.concesion || p.CONCESION || p.area_operativa || p.NOMBRE || ''
   ).trim();
 }
 
@@ -5471,12 +5564,10 @@ function cuyoNormalizeGeom(geom) {
   }
   if (!Array.isArray(geom.coordinates)) return null;
 
-  // Fix if coordinates are [lat, lon] instead of [lon, lat]
   const swapLonLat = c => {
     if (!Array.isArray(c)) return c;
     if (c.length >= 2 && typeof c[0] === 'number' && typeof c[1] === 'number') {
       const a = Number(c[0]), b = Number(c[1]);
-      // In Argentina, lat is roughly -56..-21 and lon is roughly -74..-53
       if (a < -20 && a > -60 && b < -50 && b > -76) {
         return [b, a];
       }
@@ -5511,7 +5602,6 @@ async function cuyoGetAreasGIS() {
       const isPoly = g.type === 'Polygon' || g.type === 'MultiPolygon' || g.type === 'GeometryCollection';
       const key = nom || JSON.stringify(g).slice(0, 120);
       if (seen.has(key)) {
-        // Prefer polygon geometry over point if duplicate
         const existingIdx = merged.findIndex(m => {
           const mp = m.properties || {};
           const mNom = String(mp.nombre_area || mp.area || mp.AREA || mp.NOMBRE || mp.nombre || m.id || '').trim().toUpperCase();
@@ -5542,12 +5632,26 @@ function cuyoNormArea(v) {
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
     .toUpperCase()
-    .replace(/\s+/g, ' ');
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim();
 }
 
 function cuyoAreaCompatible(a, b) {
   const x = cuyoNormArea(a), y = cuyoNormArea(b);
   return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
+}
+
+function cuyoMatchOperadoraFlexible(f, opKey) {
+  if (!opKey) return true;
+  if (cuyoOp(f) === opKey) return true;
+  const opTxt = String($('cuyoOp')?.selectedOptions?.[0]?.textContent || '');
+  const target = normOp(opTxt);
+  if (!target) return false;
+  const pr = f?.properties || {};
+  const vals = [
+    mzaOperatorOf(pr), pr.operador, pr.OPERADOR, pr.empresa, pr.EMPRESA, pr.operator, pr.OPERATOR
+  ].map(normOp).filter(Boolean);
+  return vals.some(v => v === target || v.includes(target) || target.includes(v));
 }
 
 function cuyoAreas() {
@@ -5556,7 +5660,7 @@ function cuyoAreas() {
   if (!s) return;
   const a = new Set();
   Object.values(window._cuyoVisData).flat().forEach(f => {
-    if (!op || cuyoOp(f) === op) {
+    if (!op || cuyoMatchOperadoraFlexible(f, op)) {
       const x = cuyoArea(f);
       if (x) a.add(x);
     }
@@ -5567,14 +5671,14 @@ function cuyoAreas() {
 }
 
 function cuyoMatch(f, op, a) {
-  return (!op || cuyoOp(f) === op) && (!a || cuyoAreaCompatible(cuyoArea(f), a));
+  return (!op || cuyoMatchOperadoraFlexible(f, op)) && (!a || cuyoAreaCompatible(cuyoArea(f), a));
 }
 
 function cuyoAreasDeOperadora(op) {
   const names = new Set();
   for (const k of ['pozos', 'activos', 'plantas']) {
     for (const f of (window._cuyoVisData[k] || [])) {
-      if (!op || cuyoOp(f) === op) {
+      if (!op || cuyoMatchOperadoraFlexible(f, op)) {
         const n = cuyoNormArea(cuyoArea(f));
         if (n) names.add(n);
       }
@@ -5587,7 +5691,7 @@ function cuyoAreaPertenece(f, op, area, names) {
   const nom = cuyoArea(f);
   if (area) return cuyoAreaCompatible(nom, area);
   if (!op) return true;
-  if (cuyoOp(f) === op) return true;
+  if (cuyoMatchOperadoraFlexible(f, op)) return true;
   for (const n of names) {
     if (cuyoAreaCompatible(nom, n)) return true;
   }
@@ -5632,7 +5736,7 @@ function cuyoPoints(arr, g, col, rad, tag, b, paneName = 'cuyoPozosPane') {
   cuyoEnsurePanes();
   let count = 0;
   arr.forEach(f => {
-    const c = extractLatLon(f.geometry, f.properties || {});
+    const c = mzaPozoCoords(f) || extractLatLon(f.geometry, f.properties || {});
     if (!c) return;
     count++;
     L.circleMarker([c.lat, c.lon], {
@@ -5668,26 +5772,7 @@ function actualizarCuyo() {
     return;
   }
 
-  const f = k => {
-    const list=d[k]||[];
-    // Cuyo: para puntos, si no hay area elegida mostramos todos los registros
-    // con coordenadas de la operadora. Evita perder pozos por diferencias de nombre de area.
-    if(!a && ['pozos','activos','plantas'].includes(k)){
-      const strict=list.filter(x=>!op||cuyoOp(x)===op);
-      if(strict.length) return strict;
-      // Fallback controlado: variantes de razon social/campos del dataset.
-      const opTxt=String($('cuyoOp')?.selectedOptions?.[0]?.textContent||'');
-      const target=normOp(opTxt);
-      return list.filter(x=>{
-        const pr=x?.properties||{};
-        const vals=[mzaOperatorOf(pr),pr.operador,pr.OPERADOR,pr.empresa,pr.EMPRESA,pr.operator,pr.OPERATOR].map(normOp).filter(Boolean);
-        return !target||vals.some(v=>v===target||v.includes(target)||target.includes(v));
-      });
-    }
-    return list.filter(x=>cuyoMatch(x,op,a));
-  };
   const areaNames = cuyoAreasDeOperadora(op);
-
   const areasMatched = (d.areas || []).filter(x => showAllAreas || cuyoAreaPertenece(x, op, a, areaNames));
   let areasDibujadas = 0;
 
@@ -5711,9 +5796,55 @@ function actualizarCuyo() {
     });
   }
 
-  const pozosSel = f('pozos');
-  const activosSel = f('activos');
-  const plantasSel = f('plantas');
+  const pointInRingV106 = (pt, ring) => {
+    let inside = false;
+    const x = pt[0], y = pt[1];
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = Number(ring[i]?.[0]), yi = Number(ring[i]?.[1]);
+      const xj = Number(ring[j]?.[0]), yj = Number(ring[j]?.[1]);
+      if (![xi, yi, xj, yj].every(Number.isFinite)) continue;
+      const hit = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-12) + xi);
+      if (hit) inside = !inside;
+    }
+    return inside;
+  };
+
+  const pointInGeomV106 = (pt, g) => {
+    if (!g) return false;
+    if (g.type === 'Polygon') {
+      const rings = g.coordinates || [];
+      if (!rings.length || !pointInRingV106(pt, rings[0])) return false;
+      return !rings.slice(1).some(r => pointInRingV106(pt, r));
+    }
+    if (g.type === 'MultiPolygon') {
+      return (g.coordinates || []).some(poly => {
+        if (!poly?.length || !pointInRingV106(pt, poly[0])) return false;
+        return !poly.slice(1).some(r => pointInRingV106(pt, r));
+      });
+    }
+    if (g.type === 'GeometryCollection') {
+      return (g.geometries || []).some(x => pointInGeomV106(pt, x));
+    }
+    return false;
+  };
+
+  const selectedAreaGeoms = a ? areasMatched.map(x => x.geometry).filter(Boolean) : [];
+
+  const filterCuyoPointsV106 = k => {
+    const list = d[k] || [];
+    if (!a) {
+      return list.filter(x => !op || cuyoMatchOperadoraFlexible(x, op));
+    }
+    return list.filter(x => {
+      if (cuyoAreaCompatible(cuyoArea(x), a)) return true;
+      const c = mzaPozoCoords(x) || extractLatLon(x?.geometry, x?.properties || {});
+      return !!c && selectedAreaGeoms.some(g => pointInGeomV106([c.lon, c.lat], g));
+    });
+  };
+
+  const pozosSel = filterCuyoPointsV106('pozos');
+  const activosSel = filterCuyoPointsV106('activos');
+  const plantasSel = filterCuyoPointsV106('plantas');
 
   const nPozosMap = $('cuyoPozos')?.checked ? cuyoPoints(pozosSel, cuyoLayers().pozos, '#31d67b', 3.4, 'POZO', b, 'cuyoPozosPane') : 0;
   const nActivosMap = $('cuyoActivos')?.checked ? cuyoPoints(activosSel, cuyoLayers().activos, '#24d6d0', 6, 'ACTIVO', b, 'cuyoActivosPane') : 0;
