@@ -43,7 +43,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 1
 .back-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--p2);color:var(--txt);font-size:10px;font-weight:800;letter-spacing:.08em;cursor:pointer}
 .back-btn:hover{border-color:var(--c);color:var(--c)}
 
-.launch{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:12px}
+.launch{width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:10px}
+.launch.cuyana-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 .launch.cuyana-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 .launch.rn-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .launch button{display:flex;flex-direction:column;justify-content:flex-start;height:100%;min-height:118px;min-width:0;padding:18px 14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--p);color:var(--txt);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
@@ -389,7 +390,7 @@ footer{
               <b>CUENCA NEUQUINA</b>
               <small>Padrón de pozos, locaciones de superficie, oleoductos, gasoductos, plantas, medición y concesiones.</small>
             </div>
-            <div class="b-foot"><span>6 MÓDULOS OPERATIVOS</span><span>INGRESAR →</span></div>
+            <div class="b-foot"><span>7 MÓDULOS OPERATIVOS</span><span>INGRESAR →</span></div>
           </button>
 
           <button class="basin-card" onclick="selectBasin('CUYANA')">
@@ -450,6 +451,7 @@ footer{
           <button onclick="openModule('plantas')"><div class="btn-top"><span class="btn-ico" style="color:#58e6e0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V10l6 3V8l6 3V5h6v15H3z"/><path d="M7 16h2m4 0h2m4 0h1"/></svg></span><b>PLANTAS</b></div><small>Instalaciones y medición</small></button>
           <button onclick="openModule('areas')"><div class="btn-top"><span class="btn-ico" style="color:#f4b544"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6-2 4 2 6-2v14l-6 2-4-2-6 2V6z"/><path d="M10 4v14m4-12v14"/></svg></span><b>ÁREAS</b></div><small>Concesiones y producción real</small></button>
           <button onclick="openEstadisticas('NEUQUINA','')"><div class="btn-top"><span class="btn-ico" style="color:#31d67b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="6" rx="1"/><rect x="11" y="7" width="3" height="10" rx="1"/><rect x="16" y="4" width="3" height="13" rx="1"/></svg></span><b>ESTADÍSTICAS</b></div><small>12 meses, MoM y rankings Neuquina</small></button>
+          <button onclick="openFracturasNeuquina()"><div class="btn-top"><span class="btn-ico" style="color:#a78bfa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M12 12l-6 4m6-4l6 4"/><path d="M12 16l-4 5m4-5l4 5"/><circle cx="12" cy="12" r="2"/></svg></span><b>FRACTURAS</b></div><small>Etapas, sets y servicios VM</small></button>
         </div>
       </div>
 
@@ -466,7 +468,7 @@ footer{
             <button class="back-btn" onclick="showHome()">← INICIO</button>
           </div>
         </div>
-        <div class="launch">
+        <div class="launch cuyana-grid">
           <button onclick="openCuyanaModule('pozos')"><div class="btn-top"><span class="btn-ico" style="color:#24d6d0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20l4-9 4 9"/><path d="M7.5 15h5"/><path d="M5 10l12-5"/><circle cx="17.5" cy="4.8" r="1.8"/><path d="M18.5 6.5v6"/><path d="M17 12.5h3"/></svg></span><b>POZOS</b></div><small>Padrón de pozos de Mendoza</small></button>
           <button onclick="openCuyanaActivos()"><div class="btn-top"><span class="btn-ico" style="color:#f4b544"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18"/><path d="M6 20l4-9 4 9"/><path d="M7.5 15h5"/></svg></span><b>ACTIVOS</b></div><small>Locaciones y activos de superficie</small></button>
           <button onclick="openCuyanaModule('ductos')"><div class="btn-top"><span class="btn-ico" style="color:#31d67b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h6a2 2 0 0 0 2-2V5h4v4a4 4 0 0 1-4 4H8v5H4V9z"/><path d="M16 14h4v5h-4z"/></svg></span><b>OLEODUCTOS</b></div><small>Ductos y líneas de conducción</small></button>
@@ -6186,6 +6188,688 @@ closeModal = function(){
   const cmpCard = $('mzaPlantasCmpCard');
   if(cmpCard) cmpCard.style.display = 'none';
   return _closeModalV55();
+};
+</script>
+
+
+<script>
+// === MÓDULO FRACTURAS VACA MUERTA + ANALÍTICA COMPLETA + BANDERAS (SOLO CUENCA NEUQUINA) ===
+const COMPANY_FLAGS = {
+  // Empresas de Servicio
+  "Halliburton": { code: "US", country: "Estados Unidos", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="11" fill="#b22234"/><path d="M0 1.7h16M0 3.4h16M0 5.1h16M0 6.8h16M0 8.5h16M0 10.2h16" stroke="#fff" stroke-width="0.85"/><rect width="7.2" height="5.9" fill="#3c3b6e"/></svg>' },
+  "SLB": { code: "FR/US", country: "Francia / EE.UU.", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="5.33" height="11" fill="#002395"/><rect x="5.33" width="5.34" height="11" fill="#fff"/><rect x="10.67" width="5.33" height="11" fill="#ed2939"/></svg>' },
+  "Tenaris": { code: "AR/LU", country: "Argentina / Techint (Sede Lux.)", type: "Nacional / Grupo Techint", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="3.66" fill="#74acdf"/><rect y="3.66" width="16" height="3.68" fill="#fff"/><rect y="7.34" width="16" height="3.66" fill="#74acdf"/><circle cx="8" cy="5.5" r="1.2" fill="#f6b40e"/></svg>' },
+  "SPI": { code: "AR", country: "Argentina", type: "Nacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="3.66" fill="#74acdf"/><rect y="3.66" width="16" height="3.68" fill="#fff"/><rect y="7.34" width="16" height="3.66" fill="#74acdf"/><circle cx="8" cy="5.5" r="1.2" fill="#f6b40e"/></svg>' },
+  "Calfrac": { code: "CA", country: "Canadá", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="4" height="11" fill="#d80621"/><rect x="4" width="8" height="11" fill="#fff"/><rect x="12" width="4" height="11" fill="#d80621"/><path d="M8 2.5l.8 2h1.7l-1.3 1.1.5 1.9L8 6.4 6.3 7.5l.5-1.9L5.5 4.5h1.7z" fill="#d80621"/></svg>' },
+  // Operadoras
+  "YPF": { code: "AR", country: "Argentina", type: "Nacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="3.66" fill="#74acdf"/><rect y="3.66" width="16" height="3.68" fill="#fff"/><rect y="7.34" width="16" height="3.66" fill="#74acdf"/><circle cx="8" cy="5.5" r="1.2" fill="#f6b40e"/></svg>' },
+  "Vista": { code: "AR/MX", country: "Argentina / México", type: "Regional / Argentina", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="3.66" fill="#74acdf"/><rect y="3.66" width="16" height="3.68" fill="#fff"/><rect y="7.34" width="16" height="3.66" fill="#74acdf"/><circle cx="8" cy="5.5" r="1.2" fill="#f6b40e"/></svg>' },
+  "Tecpetrol": { code: "AR", country: "Argentina (Grupo Techint)", type: "Nacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="3.66" fill="#74acdf"/><rect y="3.66" width="16" height="3.68" fill="#fff"/><rect y="7.34" width="16" height="3.66" fill="#74acdf"/><circle cx="8" cy="5.5" r="1.2" fill="#f6b40e"/></svg>' },
+  "Pampa Energía": { code: "AR", country: "Argentina", type: "Nacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="3.66" fill="#74acdf"/><rect y="3.66" width="16" height="3.68" fill="#fff"/><rect y="7.34" width="16" height="3.66" fill="#74acdf"/><circle cx="8" cy="5.5" r="1.2" fill="#f6b40e"/></svg>' },
+  "Pluspetrol": { code: "AR", country: "Argentina", type: "Nacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="3.66" fill="#74acdf"/><rect y="3.66" width="16" height="3.68" fill="#fff"/><rect y="7.34" width="16" height="3.66" fill="#74acdf"/><circle cx="8" cy="5.5" r="1.2" fill="#f6b40e"/></svg>' },
+  "PAE": { code: "AR/UK", country: "Argentina / Reino Unido", type: "Nacional / Mixta", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="3.66" fill="#74acdf"/><rect y="3.66" width="16" height="3.68" fill="#fff"/><rect y="7.34" width="16" height="3.66" fill="#74acdf"/><circle cx="8" cy="5.5" r="1.2" fill="#f6b40e"/></svg>' },
+  "Shell": { code: "UK/NL", country: "Reino Unido / Países Bajos", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="11" fill="#012169"/><path d="M0 0l16 11M16 0L0 11" stroke="#fff" stroke-width="2"/><path d="M8 0v11M0 5.5h16" stroke="#fff" stroke-width="3.2"/><path d="M8 0v11M0 5.5h16" stroke="#c8102e" stroke-width="1.8"/></svg>' },
+  "TotalEnergies": { code: "FR", country: "Francia", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="5.33" height="11" fill="#002395"/><rect x="5.33" width="5.34" height="11" fill="#fff"/><rect x="10.67" width="5.33" height="11" fill="#ed2939"/></svg>' },
+  "Chevron": { code: "US", country: "Estados Unidos", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="11" fill="#b22234"/><path d="M0 1.7h16M0 3.4h16M0 5.1h16M0 6.8h16M0 8.5h16M0 10.2h16" stroke="#fff" stroke-width="0.85"/><rect width="7.2" height="5.9" fill="#3c3b6e"/></svg>' },
+  "ExxonMobil": { code: "US", country: "Estados Unidos", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="11" fill="#b22234"/><path d="M0 1.7h16M0 3.4h16M0 5.1h16M0 6.8h16M0 8.5h16M0 10.2h16" stroke="#fff" stroke-width="0.85"/><rect width="7.2" height="5.9" fill="#3c3b6e"/></svg>' },
+  "Equinor": { code: "NO", country: "Noruega", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="11" fill="#ba0c2f"/><path d="M5 0v11M0 5.5h16" stroke="#fff" stroke-width="2.6"/><path d="M5 0v11M0 5.5h16" stroke="#00205b" stroke-width="1.4"/></svg>' },
+  "Petronas": { code: "MY", country: "Malasia", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="11" fill="#cc0001"/><path d="M0 1.8h16M0 3.6h16M0 5.4h16M0 7.2h16M0 9h16" stroke="#fff" stroke-width="0.9"/><rect width="8" height="6" fill="#010066"/><circle cx="4" cy="3" r="1.4" fill="#ffcc00"/></svg>' },
+  "Phoenix": { code: "CH/UK", country: "Suiza / Reino Unido", type: "Internacional", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.15)"><rect width="16" height="11" fill="#d52b1e"/><path d="M8 2.2v6.6M4.7 5.5h6.6" stroke="#fff" stroke-width="2"/></svg>' }
+};
+
+function getCompanyFlagInfo(name){
+  if(!name) return null;
+  const rawN = String(name).trim();
+  if(COMPANY_FLAGS[rawN]) return COMPANY_FLAGS[rawN];
+  const up = rawN.toUpperCase();
+  if(up.includes("HALLIBURTON")) return COMPANY_FLAGS["Halliburton"];
+  if(up.includes("SLB") || up.includes("SCHLUMBERGER")) return COMPANY_FLAGS["SLB"];
+  if(up.includes("TENARIS")) return COMPANY_FLAGS["Tenaris"];
+  if(up.includes("SPI") || up.includes("SERVICIOS PETROLEROS INTEGRADOS")) return COMPANY_FLAGS["SPI"];
+  if(up.includes("CALFRAC")) return COMPANY_FLAGS["Calfrac"];
+  if(up.includes("YPF")) return COMPANY_FLAGS["YPF"];
+  if(up.includes("VISTA")) return COMPANY_FLAGS["Vista"];
+  if(up.includes("TECPETROL")) return COMPANY_FLAGS["Tecpetrol"];
+  if(up.includes("PAMPA")) return COMPANY_FLAGS["Pampa Energía"];
+  if(up.includes("PLUSPETROL")) return COMPANY_FLAGS["Pluspetrol"];
+  if(up.includes("PAN AMERICAN") || up === "PAE") return COMPANY_FLAGS["PAE"];
+  if(up.includes("SHELL")) return COMPANY_FLAGS["Shell"];
+  if(up.includes("TOTAL")) return COMPANY_FLAGS["TotalEnergies"];
+  if(up.includes("CHEVRON")) return COMPANY_FLAGS["Chevron"];
+  if(up.includes("EXXON")) return COMPANY_FLAGS["ExxonMobil"];
+  if(up.includes("EQUINOR")) return COMPANY_FLAGS["Equinor"];
+  if(up.includes("PETRONAS")) return COMPANY_FLAGS["Petronas"];
+  if(up.includes("PHOENIX")) return COMPANY_FLAGS["Phoenix"];
+  return null;
+}
+
+function renderCompanyBadge(name, showCode=false){
+  const info = getCompanyFlagInfo(name);
+  if(!info) return esc(name);
+  return `<span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap" title="${esc(name)} · Origen: ${esc(info.country)} (${esc(info.type)})">${info.svg}<span>${esc(name)}</span>${showCode ? `<small style="font-size:8.5px;color:#7f9aaa;font-weight:700">[${esc(info.code)}]</small>` : ''}</span>`;
+}
+
+// Inyectar banderitas automáticamente en los selectores de Operadoras de Neuquén / Estadísticas cuando corresponda
+function getTextFlagPrefix(name){
+  const info = getCompanyFlagInfo(name);
+  if(!info) return '';
+  const emojis = { "US": "🇺🇸", "FR/US": "🇫🇷", "AR/LU": "🇦🇷", "AR": "🇦🇷", "CA": "🇨🇦", "AR/MX": "🇦🇷", "AR/UK": "🇦🇷", "UK/NL": "🇬🇧", "FR": "🇫🇷", "NO": "🇳🇴", "MY": "🇲🇾", "CH/UK": "🇨🇭" };
+  return (emojis[info.code] || '') + ' ';
+}
+
+const FRACTURAS_VM_DEFAULT = {
+  ultima_actualizacion: "2026-10-31",
+  fuente: "Frac Monitor / Fundación Contactos Energéticos + Adjunto IV SE",
+  acumulado_2026: { total: 24028, shale_oil_pct: 87.7, shale_gas_pct: 12.3, meta_2027_mensual: 3250 },
+  mensual: [
+    {
+      periodo: "2026-10",
+      label: "Octubre 2026",
+      dias: 31,
+      sets_activos: 15,
+      arena_tn_etapa: 235,
+      agua_m3_etapa: 1480,
+      total: 2403,
+      shale_oil_pct: 90.0,
+      shale_gas_pct: 10.0,
+      hito: "YPF concentra el 60% de la actividad (1.440 etapas) con fuerte liderazgo de Halliburton (61,5%).",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1477, pct: 61.5, color: "#ff5e68", operadoras: { "YPF": 1209, "Shell": 178, "Pampa Energía": 90 } },
+        { empresa: "SLB", etapas: 408, pct: 17.0, color: "#29c7d9", operadoras: { "YPF": 231, "Vista": 132, "Pampa Energía": 45 } },
+        { empresa: "Tenaris", etapas: 323, pct: 13.4, color: "#58e6e0", operadoras: { "Tecpetrol": 239, "TotalEnergies": 84 } },
+        { empresa: "SPI", etapas: 100, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 100 } },
+        { empresa: "Calfrac", etapas: 95, pct: 4.0, color: "#f4b544", operadoras: { "Vista": 95 } }
+      ],
+      bloques: [
+        { bloque: "Loma Campana", operadora: "YPF", servicio: "Halliburton", etapas: 580, fluido: "Shale Oil", lat: -38.345, lon: -68.765 },
+        { bloque: "La Amarga Chica", operadora: "YPF", servicio: "Halliburton / SLB", etapas: 510, fluido: "Shale Oil", lat: -38.235, lon: -68.820 },
+        { bloque: "Bandurria Sur", operadora: "YPF", servicio: "Halliburton", etapas: 350, fluido: "Shale Oil", lat: -38.290, lon: -68.935 },
+        { bloque: "Fortín de Piedra", operadora: "Tecpetrol", servicio: "Tenaris", etapas: 239, fluido: "Shale Gas", lat: -38.435, lon: -69.080 },
+        { bloque: "Bajada del Palo Oeste", operadora: "Vista", servicio: "SLB / Calfrac", etapas: 227, fluido: "Shale Oil", lat: -38.110, lon: -68.610 },
+        { bloque: "Sierras Blancas / Cruz de Lorena", operadora: "Shell", servicio: "Halliburton", etapas: 178, fluido: "Shale Oil", lat: -38.490, lon: -68.690 },
+        { bloque: "Rincón de Aranda", operadora: "Pampa Energía", servicio: "Halliburton / SLB", etapas: 135, fluido: "Shale Oil", lat: -37.980, lon: -68.890 },
+        { bloque: "Bajo del Choique", operadora: "Pluspetrol", servicio: "SPI", etapas: 100, fluido: "Shale Oil", lat: -37.650, lon: -69.180 },
+        { bloque: "Aguada Pichana Este", operadora: "TotalEnergies", servicio: "Tenaris", etapas: 84, fluido: "Shale Gas", lat: -38.580, lon: -69.310 }
+      ]
+    },
+    {
+      periodo: "2026-09",
+      label: "Septiembre 2026",
+      dias: 30,
+      sets_activos: 15,
+      arena_tn_etapa: 232,
+      agua_m3_etapa: 1465,
+      total: 2395,
+      shale_oil_pct: 88.5,
+      shale_gas_pct: 11.5,
+      hito: "Pampa Energía sorprende con 406 etapas en el mes; actividad sostenida en la ventana de crudo.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1295, pct: 54.1, color: "#ff5e68", operadoras: { "YPF": 980, "Pampa Energía": 215, "Shell": 100 } },
+        { empresa: "SLB", etapas: 525, pct: 21.9, color: "#29c7d9", operadoras: { "YPF": 240, "Vista": 165, "Pampa Energía": 120 } },
+        { empresa: "Tenaris", etapas: 310, pct: 12.9, color: "#58e6e0", operadoras: { "Tecpetrol": 235, "TotalEnergies": 75 } },
+        { empresa: "Calfrac", etapas: 165, pct: 6.9, color: "#f4b544", operadoras: { "Vista": 94, "Pampa Energía": 71 } },
+        { empresa: "SPI", etapas: 100, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 100 } }
+      ],
+      bloques: [
+        { bloque: "Loma Campana", operadora: "YPF", servicio: "Halliburton", etapas: 510, fluido: "Shale Oil", lat: -38.345, lon: -68.765 },
+        { bloque: "La Amarga Chica", operadora: "YPF", servicio: "Halliburton / SLB", etapas: 460, fluido: "Shale Oil", lat: -38.235, lon: -68.820 },
+        { bloque: "Rincón de Aranda", operadora: "Pampa Energía", servicio: "Halliburton / SLB / Calfrac", etapas: 406, fluido: "Shale Oil", lat: -37.980, lon: -68.890 },
+        { bloque: "Bajada del Palo Oeste", operadora: "Vista", servicio: "SLB / Calfrac", etapas: 259, fluido: "Shale Oil", lat: -38.110, lon: -68.610 },
+        { bloque: "Bandurria Sur", operadora: "YPF", servicio: "Halliburton", etapas: 250, fluido: "Shale Oil", lat: -38.290, lon: -68.935 },
+        { bloque: "Fortín de Piedra", operadora: "Tecpetrol", servicio: "Tenaris", etapas: 235, fluido: "Shale Gas", lat: -38.435, lon: -69.080 },
+        { bloque: "Sierras Blancas", operadora: "Shell", servicio: "Halliburton", etapas: 100, fluido: "Shale Oil", lat: -38.490, lon: -68.690 },
+        { bloque: "Bajo del Choique", operadora: "Pluspetrol", servicio: "SPI", etapas: 100, fluido: "Shale Oil", lat: -37.650, lon: -69.180 },
+        { bloque: "Aguada Pichana Este", operadora: "TotalEnergies", servicio: "Tenaris", etapas: 75, fluido: "Shale Gas", lat: -38.580, lon: -69.310 }
+      ]
+    },
+    {
+      periodo: "2026-08",
+      label: "Agosto 2026",
+      dias: 31,
+      sets_activos: 14,
+      arena_tn_etapa: 230,
+      agua_m3_etapa: 1450,
+      total: 2262,
+      shale_oil_pct: 87.2,
+      shale_gas_pct: 12.8,
+      hito: "Rebote operativo tras el piso invernal de julio.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1190, pct: 52.6, color: "#ff5e68", operadoras: { "YPF": 960, "Shell": 140, "Pampa Energía": 90 } },
+        { empresa: "SLB", etapas: 512, pct: 22.6, color: "#29c7d9", operadoras: { "Vista": 220, "YPF": 192, "PAE": 100 } },
+        { empresa: "Tenaris", etapas: 295, pct: 13.0, color: "#58e6e0", operadoras: { "Tecpetrol": 225, "TotalEnergies": 70 } },
+        { empresa: "Calfrac", etapas: 170, pct: 7.5, color: "#f4b544", operadoras: { "Vista": 105, "PAE": 65 } },
+        { empresa: "SPI", etapas: 95, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 95 } }
+      ]
+    },
+    {
+      periodo: "2026-07",
+      label: "Julio 2026",
+      dias: 31,
+      sets_activos: 13,
+      arena_tn_etapa: 228,
+      agua_m3_etapa: 1440,
+      total: 2010,
+      shale_oil_pct: 85.0,
+      shale_gas_pct: 15.0,
+      hito: "Piso mensual del año (−750 etapas vs. junio) por rotación de pads y ventana climática.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1045, pct: 52.0, color: "#ff5e68", operadoras: { "YPF": 855, "Shell": 110, "Pampa Energía": 80 } },
+        { empresa: "SLB", etapas: 465, pct: 23.1, color: "#29c7d9", operadoras: { "Vista": 205, "YPF": 180, "PAE": 80 } },
+        { empresa: "Tenaris", etapas: 270, pct: 13.4, color: "#58e6e0", operadoras: { "Tecpetrol": 205, "TotalEnergies": 65 } },
+        { empresa: "Calfrac", etapas: 145, pct: 7.2, color: "#f4b544", operadoras: { "Vista": 90, "PAE": 55 } },
+        { empresa: "SPI", etapas: 85, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 85 } }
+      ]
+    },
+    {
+      periodo: "2026-06",
+      label: "Junio 2026",
+      dias: 30,
+      sets_activos: 15,
+      arena_tn_etapa: 236,
+      agua_m3_etapa: 1490,
+      total: 2760,
+      shale_oil_pct: 86.4,
+      shale_gas_pct: 13.6,
+      hito: "Récord mensual 2026 (92 etapas/día); Halliburton recupera el liderazgo acumulado anual frente a SLB.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1435, pct: 52.0, color: "#ff5e68", operadoras: { "YPF": 1140, "Shell": 185, "Pampa Energía": 110 } },
+        { empresa: "SLB", etapas: 645, pct: 23.4, color: "#29c7d9", operadoras: { "Vista": 285, "YPF": 240, "PAE": 120 } },
+        { empresa: "Tenaris", etapas: 350, pct: 12.7, color: "#58e6e0", operadoras: { "Tecpetrol": 265, "TotalEnergies": 85 } },
+        { empresa: "Calfrac", etapas: 215, pct: 7.8, color: "#f4b544", operadoras: { "Vista": 130, "PAE": 85 } },
+        { empresa: "SPI", etapas: 115, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 115 } }
+      ]
+    },
+    {
+      periodo: "2026-05",
+      label: "Mayo 2026",
+      dias: 31,
+      sets_activos: 14,
+      arena_tn_etapa: 230,
+      agua_m3_etapa: 1455,
+      total: 2484,
+      shale_oil_pct: 87.0,
+      shale_gas_pct: 13.0,
+      hito: "Recuperación de ritmo previo al pico invernal de gas.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1240, pct: 49.9, color: "#ff5e68", operadoras: { "YPF": 990, "Shell": 155, "Pampa Energía": 95 } },
+        { empresa: "SLB", etapas: 615, pct: 24.8, color: "#29c7d9", operadoras: { "Vista": 270, "YPF": 235, "PAE": 110 } },
+        { empresa: "Tenaris", etapas: 325, pct: 13.1, color: "#58e6e0", operadoras: { "Tecpetrol": 245, "TotalEnergies": 80 } },
+        { empresa: "Calfrac", etapas: 199, pct: 8.0, color: "#f4b544", operadoras: { "Vista": 120, "PAE": 79 } },
+        { empresa: "SPI", etapas: 105, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 105 } }
+      ]
+    },
+    {
+      periodo: "2026-04",
+      label: "Abril 2026",
+      dias: 30,
+      sets_activos: 14,
+      arena_tn_etapa: 229,
+      agua_m3_etapa: 1445,
+      total: 2335,
+      shale_oil_pct: 88.1,
+      shale_gas_pct: 11.9,
+      hito: "Ajuste moderado por traslado y montaje de sets entre bloques.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1145, pct: 49.0, color: "#ff5e68", operadoras: { "YPF": 915, "Shell": 145, "Pampa Energía": 85 } },
+        { empresa: "SLB", etapas: 595, pct: 25.5, color: "#29c7d9", operadoras: { "Vista": 260, "YPF": 225, "PAE": 110 } },
+        { empresa: "Tenaris", etapas: 305, pct: 13.1, color: "#58e6e0", operadoras: { "Tecpetrol": 230, "TotalEnergies": 75 } },
+        { empresa: "Calfrac", etapas: 190, pct: 8.1, color: "#f4b544", operadoras: { "Vista": 115, "PAE": 75 } },
+        { empresa: "SPI", etapas: 100, pct: 4.3, color: "#31d67b", operadoras: { "Pluspetrol": 100 } }
+      ]
+    },
+    {
+      periodo: "2026-03",
+      label: "Marzo 2026",
+      dias: 31,
+      sets_activos: 14,
+      arena_tn_etapa: 231,
+      agua_m3_etapa: 1460,
+      total: 2616,
+      shale_oil_pct: 88.8,
+      shale_gas_pct: 11.2,
+      hito: "Primer pico operativo del año impulsado por pads de shale oil.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1280, pct: 48.9, color: "#ff5e68", operadoras: { "YPF": 1020, "Shell": 165, "Pampa Energía": 95 } },
+        { empresa: "SLB", etapas: 680, pct: 26.0, color: "#29c7d9", operadoras: { "Vista": 300, "YPF": 255, "PAE": 125 } },
+        { empresa: "Tenaris", etapas: 336, pct: 12.8, color: "#58e6e0", operadoras: { "Tecpetrol": 256, "TotalEnergies": 80 } },
+        { empresa: "Calfrac", etapas: 210, pct: 8.0, color: "#f4b544", operadoras: { "Vista": 125, "PAE": 85 } },
+        { empresa: "SPI", etapas: 110, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 110 } }
+      ]
+    },
+    {
+      periodo: "2026-02",
+      label: "Febrero 2026",
+      dias: 28,
+      sets_activos: 14,
+      arena_tn_etapa: 228,
+      agua_m3_etapa: 1440,
+      total: 2371,
+      shale_oil_pct: 89.2,
+      shale_gas_pct: 10.8,
+      hito: "Alta eficiencia diaria (84,7 etapas/día) en mes calendario corto.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1150, pct: 48.5, color: "#ff5e68", operadoras: { "YPF": 920, "Shell": 145, "Pampa Energía": 85 } },
+        { empresa: "SLB", etapas: 625, pct: 26.4, color: "#29c7d9", operadoras: { "Vista": 275, "YPF": 235, "PAE": 115 } },
+        { empresa: "Tenaris", etapas: 306, pct: 12.9, color: "#58e6e0", operadoras: { "Tecpetrol": 231, "TotalEnergies": 75 } },
+        { empresa: "Calfrac", etapas: 190, pct: 8.0, color: "#f4b544", operadoras: { "Vista": 115, "PAE": 75 } },
+        { empresa: "SPI", etapas: 100, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 100 } }
+      ]
+    },
+    {
+      periodo: "2026-01",
+      label: "Enero 2026",
+      dias: 31,
+      sets_activos: 14,
+      arena_tn_etapa: 227,
+      agua_m3_etapa: 1435,
+      total: 2392,
+      shale_oil_pct: 89.5,
+      shale_gas_pct: 10.5,
+      hito: "Arranque sostenido del año por encima de las 2.350 etapas mensuales.",
+      servicios: [
+        { empresa: "Halliburton", etapas: 1162, pct: 48.6, color: "#ff5e68", operadoras: { "YPF": 930, "Shell": 147, "Pampa Energía": 85 } },
+        { empresa: "SLB", etapas: 630, pct: 26.3, color: "#29c7d9", operadoras: { "Vista": 280, "YPF": 235, "PAE": 115 } },
+        { empresa: "Tenaris", etapas: 310, pct: 13.0, color: "#58e6e0", operadoras: { "Tecpetrol": 235, "TotalEnergies": 75 } },
+        { empresa: "Calfrac", etapas: 190, pct: 7.9, color: "#f4b544", operadoras: { "Vista": 115, "PAE": 75 } },
+        { empresa: "SPI", etapas: 100, pct: 4.2, color: "#31d67b", operadoras: { "Pluspetrol": 100 } }
+      ]
+    }
+  ]
+};
+
+let fracturasVmData = FRACTURAS_VM_DEFAULT;
+let fracturasMesIdx = 0;
+let fracturasOperadoraFilter = '';
+let fracturasServicioSelected = '';
+
+async function cargarFracturasLocal8085(){
+  try{
+    const ctrl = new AbortController();
+    const t = setTimeout(()=>ctrl.abort(), 2000);
+    const r = await fetch("http://localhost:8085/fracturas_servicios.json", { cache: "no-store", signal: ctrl.signal });
+    clearTimeout(t);
+    if(r.ok){
+      const j = await r.json();
+      if(j && Array.isArray(j.mensual) && j.mensual.length){
+        fracturasVmData = j;
+        $('layer').textContent = 'LOCAL 8085 · FRAC MONITOR';
+      }
+    }
+  }catch(_){
+    $('layer').textContent = 'FRAC MONITOR · VACA MUERTA';
+  }
+}
+
+async function openFracturasNeuquina(){
+  rnReqSeq++; statsSeq++; satSeq++; heatSeq++; wxSeq++;
+  current = 'fracturasNqn';
+  wellMode = false;
+  fracturasMesIdx = 0;
+  fracturasOperadoraFilter = '';
+  fracturasServicioSelected = '';
+
+  $('modal').classList.add('open');
+  $('title').textContent = 'CUENCA NEUQUINA · ETAPAS DE FRACTURA (VACA MUERTA)';
+  setStatsLayout(true);
+  $('detailTitle').textContent = 'MONITOR DE FRACTURA HIDRÁULICA · SETS, SERVICIOS, BLOQUES E INSUMOS (VM)';
+  $('layer').textContent = 'FRAC MONITOR · VACA MUERTA';
+  $('detail').innerHTML = '<div class="loading">Cargando serie de etapas de fractura…</div>';
+
+  await cargarFracturasLocal8085();
+  renderFracturasNeuquina();
+}
+
+function setFracturasMes(idx){
+  fracturasMesIdx = Number(idx) || 0;
+  fracturasOperadoraFilter = '';
+  fracturasServicioSelected = '';
+  renderFracturasNeuquina();
+}
+
+function setFracturasOperadora(op){
+  fracturasOperadoraFilter = String(op || '');
+  renderFracturasNeuquina();
+}
+
+function setFracturasServicio(emp){
+  fracturasServicioSelected = (fracturasServicioSelected === emp) ? '' : String(emp || '');
+  renderFracturasNeuquina();
+}
+
+async function saltarABloqueEnMapa(nombreBloque){
+  await openModule('areas');
+  setTimeout(()=>{
+    const selArea = $('areasV34Area');
+    if(!selArea) return;
+    const target = visorNqnNormAreaV102(nombreBloque);
+    for(const opt of selArea.options){
+      if(!opt.value) continue;
+      const optNorm = visorNqnNormAreaV102(opt.textContent);
+      if(optNorm === target || optNorm.includes(target) || target.includes(optNorm)){
+        selArea.value = opt.value;
+        areasV34DrawSelected();
+        break;
+      }
+    }
+  }, 550);
+}
+
+function renderFracturasSerieSvg(mensual, activeIdx){
+  const list = (mensual || []).slice().reverse();
+  if(!list.length) return '';
+  const w = 900, h = 155, padL = 56, padR = 24, padT = 18, padB = 26;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const maxV = Math.max(...list.map(x => Number(x.total) || 0), 1) * 1.12;
+  const pts = list.map((m, i) => {
+    const origIdx = (mensual.length - 1) - i;
+    const x = padL + (list.length === 1 ? plotW / 2 : (i / (list.length - 1)) * plotW);
+    const v = Number(m.total) || 0;
+    const y = padT + plotH - ((v / maxV) * plotH);
+    return { x, y, v, m, origIdx };
+  });
+  const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const areaD = `M ${pts[0].x.toFixed(1)},${(padT+plotH).toFixed(1)} ` + pts.map(p => `L ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ` L ${pts[pts.length-1].x.toFixed(1)},${(padT+plotH).toFixed(1)} Z`;
+  const grid = [0, 0.5, 1].map(t => {
+    const gy = padT + plotH * (1 - t);
+    const gv = maxV * t;
+    return `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${w-padR}" y2="${gy.toFixed(1)}" stroke="#1f3545" stroke-dasharray="3 3" stroke-width="1"/><text x="${padL-8}" y="${(gy+3).toFixed(1)}" fill="#7f9aaa" font-size="9.5" text-anchor="end">${formatNum(Math.round(gv))}</text>`;
+  }).join('');
+  const dots = pts.map(p => {
+    const isSel = p.origIdx === activeIdx;
+    return `<g style="cursor:pointer" onclick="setFracturasMes(${p.origIdx})">
+      <title>${esc(p.m.label || p.m.periodo)}: ${formatNum(p.v)} etapas (${p.m.shale_oil_pct}% Oil)</title>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? 6.5 : 4.2}" fill="${isSel ? '#f4b544' : '#a78bfa'}" stroke="#071018" stroke-width="1.6"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" fill="${isSel ? '#f4b544' : '#c5dce6'}" font-size="8.5" font-weight="${isSel ? '800' : '600'}" text-anchor="middle">${formatNum(p.v)}</text>
+      <text x="${p.x.toFixed(1)}" y="${h-6}" fill="${isSel ? '#f4b544' : '#7f9aaa'}" font-size="9" text-anchor="middle">${esc(p.m.periodo)}</text>
+    </g>`;
+  }).join('');
+  return `<div class="chart-wrap"><svg class="chart-svg" style="height:155px" viewBox="0 0 ${w} ${h}">${grid}<path d="${areaD}" fill="rgba(167,139,250,.14)"/><polyline fill="none" stroke="#a78bfa" stroke-width="2.5" points="${poly}"/>${dots}</svg></div>`;
+}
+
+function renderFracturasNeuquina(){
+  if(current !== 'fracturasNqn') return;
+  const mensual = fracturasVmData.mensual || [];
+  const mes = mensual[fracturasMesIdx] || mensual[0];
+  if(!mes){
+    $('detail').innerHTML = '<div class="loading err">Sin datos de fractura cargados.</div>';
+    return;
+  }
+
+  // Operadoras activas del mes
+  const opsSet = new Set();
+  for(const s of (mes.servicios || [])){
+    Object.keys(s.operadoras || {}).forEach(op => opsSet.add(op));
+  }
+  const opsList = [...opsSet].sort((a,b) => a.localeCompare(b, 'es'));
+
+  // Filtrar servicios según operadora seleccionada
+  const serviciosView = (mes.servicios || []).map(s => {
+    const ops = s.operadoras || {};
+    const etapasFiltradas = fracturasOperadoraFilter
+      ? (Number(ops[fracturasOperadoraFilter]) || 0)
+      : (Number(s.etapas) || 0);
+    return { ...s, etapasView: etapasFiltradas };
+  }).filter(s => s.etapasView > 0).sort((a,b) => b.etapasView - a.etapasView);
+
+  const totalView = serviciosView.reduce((acc, s) => acc + s.etapasView, 0) || 1;
+  const maxEtapas = Math.max(...serviciosView.map(s => s.etapasView), 1);
+
+  // Cálculo de eficiencia de sets e insumos críticos
+  const diasMes = Number(mes.dias) || 30;
+  const setsActivos = Number(mes.sets_activos) || 15;
+  const etapasActivas = fracturasOperadoraFilter ? totalView : (Number(mes.total) || 0);
+  const etapasPorDia = etapasActivas / diasMes;
+  const etapasPorSetDia = fracturasOperadoraFilter ? null : (etapasPorDia / setsActivos);
+  const arenaTnEtapa = Number(mes.arena_tn_etapa) || 235;
+  const aguaM3Etapa = Number(mes.agua_m3_etapa) || 1480;
+  const arenaTotalTn = etapasActivas * arenaTnEtapa;
+  const aguaTotalMilesM3 = (etapasActivas * aguaM3Etapa) / 1000;
+  const meta2027Mensual = Number(fracturasVmData.acumulado_2026?.meta_2027_mensual) || 3250;
+  const pctMeta2027 = Math.min(100, ((Number(mes.total) || 0) / meta2027Mensual) * 100);
+
+  // Mix capital nacional/regional vs internacional en servicios
+  let etapasNacServ = 0, etapasIntServ = 0;
+  for(const s of serviciosView){
+    const info = getCompanyFlagInfo(s.empresa);
+    if(info && info.code.startsWith('AR')) etapasNacServ += s.etapasView;
+    else etapasIntServ += s.etapasView;
+  }
+  const pctNacServ = (etapasNacServ / totalView) * 100;
+  const pctIntServ = (etapasIntServ / totalView) * 100;
+
+  const mesOptions = mensual.map((m, idx) =>
+    `<option value="${idx}"${idx === fracturasMesIdx ? ' selected' : ''}>${esc(m.label || m.periodo)} (${formatNum(m.total)} etapas)</option>`
+  ).join('');
+
+  const opButtons = [`<button type="button" class="${!fracturasOperadoraFilter ? 'active' : ''}" onclick="setFracturasOperadora('')">TODAS (${formatNum(mes.total)})</button>`]
+    .concat(opsList.map(op => {
+      const sumOp = (mes.servicios || []).reduce((a, s) => a + (Number((s.operadoras || {})[op]) || 0), 0);
+      const flagInfo = getCompanyFlagInfo(op);
+      const flagSvg = flagInfo ? flagInfo.svg + ' ' : '';
+      return `<button type="button" style="display:inline-flex;align-items:center;gap:5px" class="${fracturasOperadoraFilter === op ? 'active' : ''}" onclick="setFracturasOperadora('${esc(op).replace(/'/g,"\\'")}')">${flagSvg}${esc(op)} (${formatNum(sumOp)})</button>`;
+    })).join('');
+
+  const rankingHtml = serviciosView.map((s, idx) => {
+    const share = (s.etapasView / totalView) * 100;
+    const barW = Math.max(4, (s.etapasView / maxEtapas) * 100);
+    const isSel = fracturasServicioSelected === s.empresa;
+    const opsEntries = Object.entries(s.operadoras || {}).sort((a,b) => b[1] - a[1]);
+    const opsDetalleHtml = opsEntries
+      .map(([op, n]) => `<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">${renderCompanyBadge(op, false)}: <b style="color:#eaf4f8">${formatNum(n)}</b></span>`)
+      .join('<span style="color:#587387;margin:0 6px">·</span>');
+    return `
+      <div class="bar-item" onclick="setFracturasServicio('${esc(s.empresa).replace(/'/g,"\\'")}')" style="cursor:pointer;padding:10px 12px;border-radius:8px;border:1px solid ${isSel ? s.color : '#1b3346'};background:${isSel ? '#0d2231' : '#08141f'};margin-bottom:8px">
+        <div class="bar-top" style="font-size:12px;align-items:center;margin-bottom:5px">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-weight:800;color:#eaf4f8">
+            <span style="color:#eaf4f8">${idx + 1}.°</span>
+            <span style="color:${s.color}">${renderCompanyBadge(s.empresa, false)}</span>
+          </span>
+          <span style="color:${s.color};font-weight:800">${formatNum(s.etapasView)} etapas (${formatNum(share)}%)</span>
+        </div>
+        <div class="bar-sub" style="display:flex;flex-wrap:wrap;align-items:center;color:#9bb8d1;font-size:10px;line-height:1.4;margin-bottom:6px">${opsDetalleHtml}</div>
+        <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${barW.toFixed(1)}%;background:${s.color}"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  // Matriz Servicio -> Operadora
+  const matrizRows = [];
+  for(const s of serviciosView){
+    const entries = Object.entries(s.operadoras || {}).filter(([op]) => !fracturasOperadoraFilter || op === fracturasOperadoraFilter);
+    for(const [op, n] of entries){
+      matrizRows.push({ empresa: s.empresa, color: s.color, operadora: op, etapas: Number(n) || 0 });
+    }
+  }
+  matrizRows.sort((a,b) => b.etapas - a.etapas);
+
+  // Top Bloques / Concesiones
+  const bloquesList = (mes.bloques || []).filter(b => !fracturasOperadoraFilter || b.operadora === fracturasOperadoraFilter);
+  const bloquesHtml = bloquesList.length ? `
+    <div class="chart-card" style="margin-top:12px">
+      <div class="stat-title">
+        <b>TOP BLOQUES / CONCESIONES FRACTURADAS · ${esc((mes.label || mes.periodo).toUpperCase())}</b>
+        <span>CRUCE DIRECTO CON MAPA GIS NEUQUÉN &amp; FIRMS</span>
+      </div>
+      <div class="cmp-table-wrap">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>BLOQUE / ÁREA</th>
+              <th>OPERADORA</th>
+              <th>SET DE SERVICIO</th>
+              <th>TARGET</th>
+              <th style="text-align:right">ETAPAS</th>
+              <th style="text-align:right">ACCIONES GIS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bloquesList.map((b, i) => `
+              <tr>
+                <td><span class="nat-rank">${i + 1}</span></td>
+                <td style="font-weight:800;color:#eaf4f8">${esc(b.bloque)}</td>
+                <td>${renderCompanyBadge(b.operadora, false)}</td>
+                <td style="color:#a8c0ce">${esc(b.servicio)}</td>
+                <td><span style="font-size:9px;padding:2px 6px;border-radius:4px;background:${b.fluido==='Shale Oil'?'#0d2a38':'#142c24'};color:${b.fluido==='Shale Oil'?'#29c7d9':'#31d67b'};font-weight:700">${esc(b.fluido)}</span></td>
+                <td class="col-a" style="text-align:right">${formatNum(b.etapas)}</td>
+                <td style="text-align:right;white-space:nowrap">
+                  <button type="button" class="back-btn" style="height:24px;padding:0 8px;font-size:8.5px;border-color:var(--c);color:var(--c)" onclick="saltarABloqueEnMapa('${esc(b.bloque).replace(/'/g,"\\'")}')">VER EN MAPA</button>
+                  <button type="button" class="back-btn" style="height:24px;padding:0 8px;font-size:8.5px;border-color:var(--a);color:var(--a)" onclick="openSatInternalPopup(${b.lat},${b.lon},'${esc(b.bloque).replace(/'/g,"\\'")}')">FIRMS / CLIMA</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  ` : '';
+
+  const acum = fracturasVmData.acumulado_2026 || { total: 24028, shale_oil_pct: 87.7, shale_gas_pct: 12.3 };
+  const lider = serviciosView[0];
+
+  $('detail').innerHTML = `
+    <div class="stats-toolbar">
+      <div class="stats-cuencas">
+        <div class="month-picker">
+          <label for="fracMesSelect">CIERRE MENSUAL</label>
+          <select id="fracMesSelect" onchange="setFracturasMes(this.value)">${mesOptions}</select>
+        </div>
+        ${opButtons}
+      </div>
+    </div>
+
+    <div class="banner">
+      <b>VACA MUERTA · ${esc((mes.label || mes.periodo).toUpperCase())}${fracturasOperadoraFilter ? ' · OPERADORA: ' + esc(fracturasOperadoraFilter.toUpperCase()) : ''}</b>
+      <small>${esc(mes.hito || 'Relevamiento mensual de sets y etapas de fractura hidráulica en Cuenca Neuquina')}</small>
+    </div>
+
+    <div class="ctrl-kpis">
+      <div class="ctrl-kpi" style="--kc:#a78bfa">
+        <small>Etapas · ${esc(mes.periodo)}</small>
+        <strong>${formatNum(etapasActivas)}</strong>
+        <span>${fracturasOperadoraFilter ? 'EN ' + esc(fracturasOperadoraFilter.toUpperCase()) : 'TOTAL CUENCA NEUQUINA'}</span>
+      </div>
+      <div class="ctrl-kpi" style="--kc:#29c7d9">
+        <small>Ritmo Operativo (${diasMes} días)</small>
+        <strong>${formatNum(etapasPorDia)} et/día</strong>
+        <span>${etapasPorSetDia ? `${setsActivos} SETS · ${formatNum(etapasPorSetDia)} ET/SET/DÍA` : `${formatNum(mes.shale_oil_pct)}% OIL · ${formatNum(mes.shale_gas_pct)}% GAS`}</span>
+      </div>
+      <div class="ctrl-kpi" style="--kc:#f4b544">
+        <small>Insumos Críticos Estimados</small>
+        <strong>${formatNum(Math.round(arenaTotalTn))} tn</strong>
+        <span>ARENA · ${formatNum(Math.round(aguaTotalMilesM3))} MIL m³ AGUA</span>
+      </div>
+      <div class="ctrl-kpi" style="--kc:#31d67b">
+        <small>Acumulado 2026 (Ene–Oct)</small>
+        <strong>${formatNum(acum.total)}</strong>
+        <span>${formatNum(acum.shale_oil_pct)}% OIL · ${formatNum(pctMeta2027)}% META 2027</span>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:10px;padding:9px 12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:10px">
+        <span><b>ORIGEN CAPITAL SERVICIOS:</b> <span style="color:#58e6e0">🇦🇷 Nacional / Grupo Techint: ${formatNum(pctNacServ)}%</span> · <span style="color:#ff5e68">🌎 Internacional (EE.UU./FR/CA): ${formatNum(pctIntServ)}%</span></span>
+        <span><b>BENCHMARK 2027 (3.250 ET/MES):</b> <span style="color:var(--g)">${formatNum(pctMeta2027)}% ejecutado</span></span>
+      </div>
+      <div class="bar-track" style="margin-top:6px;height:6px">
+        <div class="bar-fill" style="width:${pctMeta2027.toFixed(1)}%"></div>
+      </div>
+    </div>
+
+    <div class="control-circles">
+      <div class="control-card">
+        <div class="control-head">
+          <b>RANKING POR EMPRESA DE SERVICIO</b>
+          <em>${esc(mes.periodo)} · TOCÁ PARA FILTRAR MATRIZ</em>
+        </div>
+        ${rankingHtml || '<div class="loading">Sin etapas para el filtro seleccionado.</div>'}
+      </div>
+
+      <div class="control-card">
+        <div class="control-head">
+          <b>MATRIZ SERVICIO → OPERADORA</b>
+          <em>${fracturasServicioSelected ? esc(fracturasServicioSelected.toUpperCase()) : 'TODAS LAS COMPAÑÍAS'}</em>
+        </div>
+        <div class="cmp-table-wrap">
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>EMPRESA DE SERVICIO</th>
+                <th>OPERADORA</th>
+                <th style="text-align:right">ETAPAS</th>
+                <th style="text-align:right">% MES</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${matrizRows
+                .filter(r => !fracturasServicioSelected || r.empresa === fracturasServicioSelected)
+                .map(r => `
+                  <tr>
+                    <td style="font-weight:800;color:${r.color}">${renderCompanyBadge(r.empresa, false)}</td>
+                    <td class="col-field">${renderCompanyBadge(r.operadora, false)}</td>
+                    <td class="col-a" style="text-align:right">${formatNum(r.etapas)}</td>
+                    <td class="col-b" style="text-align:right">${formatNum((r.etapas / (Number(mes.total) || 1)) * 100)}%</td>
+                  </tr>
+                `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    ${bloquesHtml}
+
+    <div class="chart-card" style="margin-top:12px">
+      <div class="stat-title">
+        <b>EVOLUCIÓN MENSUAL DE ETAPAS DE FRACTURA EN VACA MUERTA (2026)</b>
+        <span>CLIC EN UN PUNTO PARA INSPECCIONAR ESE MES</span>
+      </div>
+      ${renderFracturasSerieSvg(mensual, fracturasMesIdx)}
+    </div>
+
+    <div class="prod-foot" style="margin-top:8px">
+      Fuente: ${esc(fracturasVmData.fuente || 'Frac Monitor / Fundación Contactos Energéticos + Adjunto IV SE')} · Último cierre: ${esc(fracturasVmData.ultima_actualizacion || '2026-10-31')} · Compatible con corte local <code>C:\\territoria-data\\fracturas_servicios.json</code> (puerto 8085).
+    </div>
+  `;
+}
+
+// También agregar banderitas en los selectores de operadoras de los comparadores locales (Pozos, Plantas, Activos, Áreas)
+const _cargarCmpLocalOrig = cargarComparadorLocalNqn;
+cargarComparadorLocalNqn = async function(){
+  await _cargarCmpLocalOrig();
+  ['localCmpOpA', 'localCmpOpB'].forEach(id => {
+    const sel = $(id);
+    if(!sel) return;
+    for(const opt of sel.options){
+      if(!opt.value) continue;
+      const pref = getTextFlagPrefix(opt.textContent);
+      if(pref && !opt.textContent.startsWith(pref)) opt.textContent = pref + opt.textContent;
+    }
+  });
+};
+
+const _cargarVisorNqnOrig = cargarVisorNqnV30;
+cargarVisorNqnV30 = async function(){
+  await _cargarVisorNqnOrig();
+  const sel = $('visorNqnOp');
+  if(!sel) return;
+  for(const opt of sel.options){
+    if(!opt.value) continue;
+    const pref = getTextFlagPrefix(opt.textContent);
+    if(pref && !opt.textContent.startsWith(pref)) opt.textContent = pref + opt.textContent;
+  }
+};
+
+const _configAreasV34Orig = configurarAreasV34;
+configurarAreasV34 = async function(){
+  await _configAreasV34Orig();
+  const sel = $('areasV34Op');
+  if(!sel) return;
+  for(const opt of sel.options){
+    if(!opt.value) continue;
+    const pref = getTextFlagPrefix(opt.textContent);
+    if(pref && !opt.textContent.startsWith(pref)) opt.textContent = pref + opt.textContent;
+  }
 };
 </script>
 
