@@ -43,7 +43,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 1
 .back-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--p2);color:var(--txt);font-size:10px;font-weight:800;letter-spacing:.08em;cursor:pointer}
 .back-btn:hover{border-color:var(--c);color:var(--c)}
 
-.launch{width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:10px}
+.launch{width:100%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:stretch;gap:8px}
 .launch.cuyana-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 .launch.cuyana-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 .launch.rn-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -390,7 +390,7 @@ footer{
               <b>CUENCA NEUQUINA</b>
               <small>Padrón de pozos, locaciones de superficie, oleoductos, gasoductos, plantas, medición y concesiones.</small>
             </div>
-            <div class="b-foot"><span>7 MÓDULOS OPERATIVOS</span><span>INGRESAR →</span></div>
+            <div class="b-foot"><span>8 MÓDULOS OPERATIVOS</span><span>INGRESAR →</span></div>
           </button>
 
           <button class="basin-card" onclick="selectBasin('CUYANA')">
@@ -452,6 +452,7 @@ footer{
           <button onclick="openModule('areas')"><div class="btn-top"><span class="btn-ico" style="color:#f4b544"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6-2 4 2 6-2v14l-6 2-4-2-6 2V6z"/><path d="M10 4v14m4-12v14"/></svg></span><b>ÁREAS</b></div><small>Concesiones y producción real</small></button>
           <button onclick="openEstadisticas('NEUQUINA','')"><div class="btn-top"><span class="btn-ico" style="color:#31d67b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="6" y="11" width="3" height="6" rx="1"/><rect x="11" y="7" width="3" height="10" rx="1"/><rect x="16" y="4" width="3" height="13" rx="1"/></svg></span><b>ESTADÍSTICAS</b></div><small>12 meses, MoM y rankings Neuquina</small></button>
           <button onclick="openFracturasNeuquina()"><div class="btn-top"><span class="btn-ico" style="color:#a78bfa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M12 12l-6 4m6-4l6 4"/><path d="M12 16l-4 5m4-5l4 5"/><circle cx="12" cy="12" r="2"/></svg></span><b>FRACTURAS</b></div><small>Etapas, sets y servicios VM</small></button>
+          <button onclick="openEconomiaNeuquina()"><div class="btn-top"><span class="btn-ico" style="color:#f4b544"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><b>ECONOMÍA VM</b></div><small>Precios, regalías, CapEx y balanza</small></button>
         </div>
       </div>
 
@@ -6871,6 +6872,310 @@ configurarAreasV34 = async function(){
     if(pref && !opt.textContent.startsWith(pref)) opt.textContent = pref + opt.textContent;
   }
 };
+</script>
+
+
+<script>
+// === MÓDULO ECONOMÍA VM · PRECIOS, REGALÍAS, CAPEX, BALANZA Y NETBACK (SOLO CUENCA NEUQUINA) ===
+const ECONOMIA_VM_DEFAULT = {"ultima_actualizacion": "2026-10-31", "fuente": "Secretaría de Energía (Res. 2057/05) · Min. Economía Neuquén · INDEC (ICA) · BCRA", "acumulado_2026": {"regalias_usd_millones": 1628, "superavit_energetico_usd_millones": 10380, "capex_vm_usd_millones": 9450, "proyectos_rigi_aprobados_usd_millones": 6850}, "mensual": [{"periodo": "2026-10", "label": "Octubre 2026", "precio_medanito_usd_bbl": 75.4, "precio_brent_usd_bbl": 74.1, "precio_gas_usd_mmbtu": 3.25, "tipo_cambio_a3500": 1145.5, "lifting_cost_shale_usd_boe": 4.45, "facturacion_bruta_vm_usd_m": 1524, "regalias_nqn_ars_m": 358597, "regalias_nqn_usd_m": 187.0, "balanza_energetica_saldo_usd_m": 953, "exportaciones_energia_usd_m": 1185, "importaciones_energia_usd_m": 232, "empleo_directo_nqn": 28450, "rigs_activos_vm": 34, "hito": "Récord mensual de regalías en Neuquén ($358.597M, +40,8% real i.a.) y crudo Medanito cotizando con premio (+US$ 1,30/bbl) sobre Brent.", "operadoras_capex": [{"empresa": "YPF", "capex_2026_usd_m": 3450, "regalias_mes_usd_m": 92.4, "lifting_cost": 4.3, "proyectos": "Loma Campana, La Amarga Chica, Bandurria Sur, VMOS"}, {"empresa": "Vista", "capex_2026_usd_m": 1320, "regalias_mes_usd_m": 26.8, "lifting_cost": 4.4, "proyectos": "Bajada del Palo Oeste, Bajada del Palo Este, Aguada Federal"}, {"empresa": "Tecpetrol", "capex_2026_usd_m": 980, "regalias_mes_usd_m": 18.5, "lifting_cost": 4.1, "proyectos": "Fortín de Piedra, Los Toldos II Este (RIGI)"}, {"empresa": "PAE", "capex_2026_usd_m": 940, "regalias_mes_usd_m": 15.2, "lifting_cost": 4.65, "proyectos": "Lindero Atravesado, Aguada Pichana Oeste, Argentina LNG"}, {"empresa": "Pampa Energía", "capex_2026_usd_m": 780, "regalias_mes_usd_m": 11.4, "lifting_cost": 4.5, "proyectos": "Rincón de Aranda (RIGI), El Mangrullo, Sierra Chata"}, {"empresa": "Pluspetrol", "capex_2026_usd_m": 760, "regalias_mes_usd_m": 9.8, "lifting_cost": 4.55, "proyectos": "Bajo del Choique - La Invernada (RIGI), La Calera"}, {"empresa": "Shell", "capex_2026_usd_m": 690, "regalias_mes_usd_m": 7.9, "lifting_cost": 4.7, "proyectos": "Sierras Blancas, Cruz de Lorena, Coirón Amargo Sur Oeste"}, {"empresa": "TotalEnergies", "capex_2026_usd_m": 530, "regalias_mes_usd_m": 5.0, "lifting_cost": 4.6, "proyectos": "Aguada Pichana Este, San Roque"}], "proyectos_rigi": [{"proyecto": "Vaca Muerta Oil Sur (VMOS)", "consorcio": "YPF / Vista / PAE / Pampa / Chevron / Shell", "inversion_usd_m": 2900, "estado": "En construcción · Oleoducto + Terminal Punta Colorada"}, {"proyecto": "Rincón de Aranda (CPF + Ductos)", "consorcio": "Pampa Energía", "inversion_usd_m": 1500, "estado": "Aprobado RIGI · Desarrollo Shale Oil"}, {"proyecto": "Bajo del Choique - La Invernada", "consorcio": "Pluspetrol", "inversion_usd_m": 1200, "estado": "Aprobado RIGI · Planta y pozos"}, {"proyecto": "Los Toldos II Este", "consorcio": "Tecpetrol", "inversion_usd_m": 1250, "estado": "Aprobado RIGI · Hub Shale Oil norte"}]}, {"periodo": "2026-09", "label": "Septiembre 2026", "dias": 30, "precio_medanito_usd_bbl": 74.9, "precio_brent_usd_bbl": 74.2, "precio_gas_usd_mmbtu": 3.45, "tipo_cambio_a3500": 1128.0, "lifting_cost_shale_usd_boe": 4.48, "facturacion_bruta_vm_usd_m": 1495, "regalias_nqn_ars_m": 342100, "regalias_nqn_usd_m": 181.5, "balanza_energetica_saldo_usd_m": 920, "exportaciones_energia_usd_m": 1150, "importaciones_energia_usd_m": 230, "empleo_directo_nqn": 28310, "rigs_activos_vm": 34, "hito": "Acumulado ene–sep 2026 alcanza US$ 9.427M de superávit energético y US$ 1.441M en regalías petroleras.", "operadoras_capex": [{"empresa": "YPF", "capex_2026_usd_m": 3450, "regalias_mes_usd_m": 89.8, "lifting_cost": 4.3, "proyectos": "Loma Campana, La Amarga Chica, Bandurria Sur"}, {"empresa": "Vista", "capex_2026_usd_m": 1320, "regalias_mes_usd_m": 26.1, "lifting_cost": 4.4, "proyectos": "Bajada del Palo Oeste / Este"}, {"empresa": "Tecpetrol", "capex_2026_usd_m": 980, "regalias_mes_usd_m": 18.2, "lifting_cost": 4.1, "proyectos": "Fortín de Piedra, Los Toldos II Este"}, {"empresa": "PAE", "capex_2026_usd_m": 940, "regalias_mes_usd_m": 14.9, "lifting_cost": 4.65, "proyectos": "Lindero Atravesado, Aguada Pichana Oeste"}, {"empresa": "Pampa Energía", "capex_2026_usd_m": 780, "regalias_mes_usd_m": 10.9, "lifting_cost": 4.5, "proyectos": "Rincón de Aranda, El Mangrullo"}, {"empresa": "Pluspetrol", "capex_2026_usd_m": 760, "regalias_mes_usd_m": 9.3, "lifting_cost": 4.55, "proyectos": "Bajo del Choique, La Calera"}, {"empresa": "Shell", "capex_2026_usd_m": 690, "regalias_mes_usd_m": 7.5, "lifting_cost": 4.7, "proyectos": "Sierras Blancas, Cruz de Lorena"}, {"empresa": "TotalEnergies", "capex_2026_usd_m": 530, "regalias_mes_usd_m": 4.8, "lifting_cost": 4.6, "proyectos": "Aguada Pichana Este"}]}, {"periodo": "2026-08", "label": "Agosto 2026", "dias": 31, "precio_medanito_usd_bbl": 74.2, "precio_brent_usd_bbl": 74.5, "precio_gas_usd_mmbtu": 3.85, "tipo_cambio_a3500": 1110.0, "lifting_cost_shale_usd_boe": 4.5, "facturacion_bruta_vm_usd_m": 1480, "regalias_nqn_ars_m": 329400, "regalias_nqn_usd_m": 176.2, "balanza_energetica_saldo_usd_m": 845, "exportaciones_energia_usd_m": 1120, "importaciones_energia_usd_m": 275, "empleo_directo_nqn": 28190, "rigs_activos_vm": 33, "hito": "Pico invernal de demanda de gas con fuerte inyección desde Fortín de Piedra y Aguada Pichana."}, {"periodo": "2026-07", "label": "Julio 2026", "dias": 31, "precio_medanito_usd_bbl": 73.8, "precio_brent_usd_bbl": 74.9, "precio_gas_usd_mmbtu": 4.1, "tipo_cambio_a3500": 1094.0, "lifting_cost_shale_usd_boe": 4.52, "facturacion_bruta_vm_usd_m": 1465, "regalias_nqn_ars_m": 318900, "regalias_nqn_usd_m": 172.0, "balanza_energetica_saldo_usd_m": 790, "exportaciones_energia_usd_m": 1095, "importaciones_energia_usd_m": 305, "empleo_directo_nqn": 28050, "rigs_activos_vm": 33, "hito": "Mayor precio ponderado de gas por despacho invernal a usinas y demanda prioritaria."}, {"periodo": "2026-06", "label": "Junio 2026", "dias": 30, "precio_medanito_usd_bbl": 74.84, "precio_brent_usd_bbl": 75.6, "precio_gas_usd_mmbtu": 3.95, "tipo_cambio_a3500": 1078.0, "lifting_cost_shale_usd_boe": 4.5, "facturacion_bruta_vm_usd_m": 1440, "regalias_nqn_ars_m": 309200, "regalias_nqn_usd_m": 168.4, "balanza_energetica_saldo_usd_m": 815, "exportaciones_energia_usd_m": 1080, "importaciones_energia_usd_m": 265, "empleo_directo_nqn": 27920, "rigs_activos_vm": 34, "hito": "Cierre de 1.er semestre con precio promedio Medanito de US$ 74,84/bbl (+13,5% vs 1S 2025)."}]};
+
+let economiaVmData = ECONOMIA_VM_DEFAULT;
+let economiaMesIdx = 0;
+
+async function cargarEconomiaLocal8085(){
+  try{
+    const ctrl = new AbortController();
+    const t = setTimeout(()=>ctrl.abort(), 2000);
+    const r = await fetch("http://localhost:8085/economia_vm.json", { cache: "no-store", signal: ctrl.signal });
+    clearTimeout(t);
+    if(r.ok){
+      const j = await r.json();
+      if(j && Array.isArray(j.mensual) && j.mensual.length){
+        economiaVmData = j;
+        $('layer').textContent = 'LOCAL 8085 · ECONOMÍA VM';
+      }
+    }
+  }catch(_){
+    $('layer').textContent = 'ECONOMÍA VM · NQN / SE / INDEC';
+  }
+}
+
+async function onEconomiaJsonUpload(inputEl){
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if(!file) return;
+  try{
+    const txt = await file.text();
+    const j = JSON.parse(txt);
+    if(!j || !Array.isArray(j.mensual) || !j.mensual.length) throw Error('El JSON debe contener el array "mensual".');
+    economiaVmData = j;
+    economiaMesIdx = 0;
+    $('layer').textContent = 'ARCHIVO CARGADO · ' + file.name;
+    renderEconomiaNeuquina();
+  }catch(e){
+    alert('Error al leer JSON económico: ' + e.message);
+  }
+}
+
+async function openEconomiaNeuquina(){
+  rnReqSeq++; statsSeq++; satSeq++; heatSeq++; wxSeq++;
+  current = 'economiaNqn';
+  wellMode = false;
+  economiaMesIdx = 0;
+
+  $('modal').classList.add('open');
+  $('title').textContent = 'CUENCA NEUQUINA · INTELIGENCIA ECONÓMICA Y FINANCIERA (VACA MUERTA)';
+  setStatsLayout(true);
+  $('detailTitle').textContent = 'TABLERO ECONÓMICO · PRECIOS BOCA DE POZO, REGALÍAS, CAPEX, BALANZA & NETBACK';
+  $('layer').textContent = 'ECONOMÍA VM · NQN / SE / INDEC';
+  $('detail').innerHTML = '<div class="loading">Cargando indicadores económicos de Vaca Muerta…</div>';
+
+  await cargarEconomiaLocal8085();
+  renderEconomiaNeuquina();
+}
+
+function setEconomiaMes(idx){
+  economiaMesIdx = Number(idx) || 0;
+  renderEconomiaNeuquina();
+}
+
+function renderEconomiaSerieSvg(mensual, activeIdx){
+  const list = (mensual || []).slice().reverse();
+  if(!list.length) return '';
+  const w = 900, h = 160, padL = 62, padR = 24, padT = 18, padB = 26;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const maxV = Math.max(...list.map(x => Number(x.facturacion_bruta_vm_usd_m) || 0), 1) * 1.15;
+  const pts = list.map((m, i) => {
+    const origIdx = (mensual.length - 1) - i;
+    const x = padL + (list.length === 1 ? plotW / 2 : (i / (list.length - 1)) * plotW);
+    const v = Number(m.facturacion_bruta_vm_usd_m) || 0;
+    const y = padT + plotH - ((v / maxV) * plotH);
+    return { x, y, v, m, origIdx };
+  });
+  const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const areaD = `M ${pts[0].x.toFixed(1)},${(padT+plotH).toFixed(1)} ` + pts.map(p => `L ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ` L ${pts[pts.length-1].x.toFixed(1)},${(padT+plotH).toFixed(1)} Z`;
+  const grid = [0, 0.5, 1].map(t => {
+    const gy = padT + plotH * (1 - t);
+    const gv = maxV * t;
+    return `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${w-padR}" y2="${gy.toFixed(1)}" stroke="#1f3545" stroke-dasharray="3 3" stroke-width="1"/><text x="${padL-8}" y="${(gy+3).toFixed(1)}" fill="#7f9aaa" font-size="9.5" text-anchor="end">US$ ${formatNum(Math.round(gv))}M</text>`;
+  }).join('');
+  const dots = pts.map(p => {
+    const isSel = p.origIdx === activeIdx;
+    return `<g style="cursor:pointer" onclick="setEconomiaMes(${p.origIdx})">
+      <title>${esc(p.m.label || p.m.periodo)}: US$ ${formatNum(p.v)}M facturación · Regalías US$ ${formatNum(p.m.regalias_nqn_usd_m)}M</title>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? 6.5 : 4.2}" fill="${isSel ? '#29c7d9' : '#f4b544'}" stroke="#071018" stroke-width="1.6"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" fill="${isSel ? '#29c7d9' : '#c5dce6'}" font-size="8.5" font-weight="${isSel ? '800' : '600'}" text-anchor="middle">US$ ${formatNum(p.v)}M</text>
+      <text x="${p.x.toFixed(1)}" y="${h-6}" fill="${isSel ? '#29c7d9' : '#7f9aaa'}" font-size="9" text-anchor="middle">${esc(p.m.periodo)}</text>
+    </g>`;
+  }).join('');
+  return `<div class="chart-wrap"><svg class="chart-svg" style="height:160px" viewBox="0 0 ${w} ${h}">${grid}<path d="${areaD}" fill="rgba(244,181,68,.14)"/><polyline fill="none" stroke="#f4b544" stroke-width="2.5" points="${poly}"/>${dots}</svg></div>`;
+}
+
+function renderEconomiaNeuquina(){
+  if(current !== 'economiaNqn') return;
+  const mensual = economiaVmData.mensual || [];
+  const mes = mensual[economiaMesIdx] || mensual[0];
+  if(!mes){
+    $('detail').innerHTML = '<div class="loading err">Sin datos económicos cargados.</div>';
+    return;
+  }
+
+  const acum = economiaVmData.acumulado_2026 || {};
+  const med = Number(mes.precio_medanito_usd_bbl) || 0;
+  const brent = Number(mes.precio_brent_usd_bbl) || 0;
+  const spread = med - brent;
+  const regaliaUnit = med * 0.12;
+  const lift = Number(mes.lifting_cost_shale_usd_boe) || 4.45;
+  const transp = 2.80;
+  const netback = med - regaliaUnit - lift - transp;
+
+  const mesOptions = mensual.map((m, idx) =>
+    `<option value="${idx}"${idx === economiaMesIdx ? ' selected' : ''}>${esc(m.label || m.periodo)} (Fact. US$ ${formatNum(m.facturacion_bruta_vm_usd_m)}M)</option>`
+  ).join('');
+
+  // Ranking CapEx y Regalías por Operadora
+  const opsList = (mes.operadoras_capex || mensual[0].operadoras_capex || []).slice().sort((a,b) => (Number(b.capex_2026_usd_m)||0) - (Number(a.capex_2026_usd_m)||0));
+  const maxCapex = Math.max(...opsList.map(x => Number(x.capex_2026_usd_m) || 0), 1);
+
+  const opsBarsHtml = opsList.map((op, idx) => {
+    const capex = Number(op.capex_2026_usd_m) || 0;
+    const regM = Number(op.regalias_mes_usd_m) || 0;
+    const barW = Math.max(5, (capex / maxCapex) * 100);
+    return `
+      <div class="bar-item" style="padding:9px 11px;border-radius:8px;border:1px solid #1b3346;background:#08141f;margin-bottom:8px">
+        <div class="bar-top" style="font-size:11.5px;align-items:center;margin-bottom:4px">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-weight:800;color:#eaf4f8">
+            <span>${idx + 1}.°</span>
+            <span>${renderCompanyBadge(op.empresa, false)}</span>
+          </span>
+          <span style="color:#f4b544;font-weight:800">CapEx US$ ${formatNum(capex)}M · Reg. US$ ${formatNum(regM)}M</span>
+        </div>
+        <div class="bar-sub" style="color:#9bb8d1;font-size:9.5px;margin-bottom:5px">Lifting Cost: <b>US$ ${formatNum(op.lifting_cost)}/boe</b> · ${esc(op.proyectos || '')}</div>
+        <div class="bar-track" style="height:7px"><div class="bar-fill a" style="width:${barW.toFixed(1)}%"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  // Proyectos RIGI
+  const rigiList = mes.proyectos_rigi || mensual[0].proyectos_rigi || [];
+  const rigiHtml = rigiList.length ? `
+    <div class="chart-card" style="margin-top:12px">
+      <div class="stat-title">
+        <b>PROYECTOS DE INVERSIÓN · RÉGIMEN RIGI EN VACA MUERTA &amp; EXPORTACIÓN</b>
+        <span>TOTAL ANUNCIADO / APROBADO: US$ ${formatNum(acum.proyectos_rigi_aprobados_usd_millones || 6850)}M</span>
+      </div>
+      <div class="cmp-table-wrap">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>PROYECTO ESTRATÉGICO</th>
+              <th>CONSORCIO / OPERADORA</th>
+              <th style="text-align:right">INVERSIÓN (USD)</th>
+              <th>ESTADO OPERATIVO</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rigiList.map(r => `
+              <tr>
+                <td style="font-weight:800;color:#eaf4f8">${esc(r.proyecto)}</td>
+                <td class="col-field">${esc(r.consorcio)}</td>
+                <td class="col-b" style="text-align:right">US$ ${formatNum(r.inversion_usd_m)}M</td>
+                <td style="color:#31d67b;font-weight:700">${esc(r.estado)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  ` : '';
+
+  $('detail').innerHTML = `
+    <div class="stats-toolbar">
+      <div class="stats-cuencas">
+        <div class="month-picker">
+          <label for="econMesSelect">PERÍODO</label>
+          <select id="econMesSelect" onchange="setEconomiaMes(this.value)">${mesOptions}</select>
+        </div>
+        <label class="back-btn" style="height:36px;cursor:pointer;border-color:var(--a);color:var(--a)">
+          ACTUALIZAR ECONOMIA_VM.JSON
+          <input type="file" accept=".json,application/json" style="display:none" onchange="onEconomiaJsonUpload(this)">
+        </label>
+      </div>
+      <div style="font-size:10px;color:#8aa6b5">
+        TC Mayorista A3500: <b style="color:#eaf4f8">$ ${formatNum(mes.tipo_cambio_a3500)}</b> · Empleo Directo NQN: <b style="color:#29c7d9">${formatNum(mes.empleo_directo_nqn)}</b> · Rigs: <b style="color:#31d67b">${esc(mes.rigs_activos_vm)}</b>
+      </div>
+    </div>
+
+    <div class="banner">
+      <b>ECONOMÍA VACA MUERTA · ${esc((mes.label || mes.periodo).toUpperCase())}</b>
+      <small>${esc(mes.hito || 'Precios realizados en boca de pozo, recaudación por regalías, inversión CapEx y balanza comercial energética')}</small>
+    </div>
+
+    <div class="ctrl-kpis">
+      <div class="ctrl-kpi" style="--kc:#f4b544">
+        <small>Crudo Medanito · ${esc(mes.periodo)}</small>
+        <strong>US$ ${formatNum(med)}/bbl</strong>
+        <span>BRENT US$ ${formatNum(brent)} (${spread >= 0 ? '+' : ''}${formatNum(spread)} USD)</span>
+      </div>
+      <div class="ctrl-kpi" style="--kc:#29c7d9">
+        <small>Gas Natural · Boca de Pozo</small>
+        <strong>US$ ${formatNum(mes.precio_gas_usd_mmbtu)}/MMBTU</strong>
+        <span>FACTURACIÓN VM: US$ ${formatNum(mes.facturacion_bruta_vm_usd_m)}M</span>
+      </div>
+      <div class="ctrl-kpi" style="--kc:#31d67b">
+        <small>Regalías Neuquén · ${esc(mes.periodo)}</small>
+        <strong>US$ ${formatNum(mes.regalias_nqn_usd_m)}M</strong>
+        <span>$ ${formatNum(mes.regalias_nqn_ars_m)} MILLONES ARS</span>
+      </div>
+      <div class="ctrl-kpi" style="--kc:#a78bfa">
+        <small>Balanza Energética Nacional</small>
+        <strong>+US$ ${formatNum(mes.balanza_energetica_saldo_usd_m)}M</strong>
+        <span>EXPO US$ ${formatNum(mes.exportaciones_energia_usd_m)}M · IMPO US$ ${formatNum(mes.importaciones_energia_usd_m)}M</span>
+      </div>
+    </div>
+
+    <div class="control-circles">
+      <div class="control-card">
+        <div class="control-head">
+          <b>CAPEX 2026 &amp; REGALÍAS POR OPERADORA</b>
+          <em>INVERSIONES EN MILLONES DE USD</em>
+        </div>
+        ${opsBarsHtml}
+      </div>
+
+      <div class="control-card">
+        <div class="control-head">
+          <b>UNIT ECONOMICS · NETBACK BARRIL SHALE OIL</b>
+          <em>RENTABILIDAD OPERATIVA ESTIMADA (USD/BBL)</em>
+        </div>
+        <div class="cmp-table-wrap" style="margin-bottom:12px">
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>COMPONENTE ECONÓMICO</th>
+                <th style="text-align:right">USD / BBL</th>
+                <th style="text-align:right">% PRECIO</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-weight:800;color:#f4b544">Precio Realizado Crudo Medanito</td>
+                <td class="col-b" style="text-align:right">US$ ${formatNum(med)}</td>
+                <td style="text-align:right">100,0%</td>
+              </tr>
+              <tr>
+                <td class="col-field">(-) Regalías Provincia de Neuquén (12%)</td>
+                <td style="text-align:right;color:#ff5e68">- US$ ${formatNum(regaliaUnit)}</td>
+                <td style="text-align:right">12,0%</td>
+              </tr>
+              <tr>
+                <td class="col-field">(-) Lifting Cost Shale (OpEx extracción)</td>
+                <td style="text-align:right;color:#ff5e68">- US$ ${formatNum(lift)}</td>
+                <td style="text-align:right">${formatNum((lift/med)*100)}%</td>
+              </tr>
+              <tr>
+                <td class="col-field">(-) Transporte / Oleoducto (Oldelval / Puerto)</td>
+                <td style="text-align:right;color:#ff5e68">- US$ ${formatNum(transp)}</td>
+                <td style="text-align:right">${formatNum((transp/med)*100)}%</td>
+              </tr>
+              <tr class="diff-row">
+                <td style="font-weight:900;color:#31d67b">MARGEN OPERATIVO (NETBACK ANTES IMP.)</td>
+                <td style="text-align:right;font-weight:900;color:#31d67b;font-size:12px">US$ ${formatNum(netback)}</td>
+                <td style="text-align:right;font-weight:800;color:#31d67b">${formatNum((netback/med)*100)}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="metrics" style="grid-template-columns:1fr 1fr">
+          <div class="metric">
+            <span>ACUMULADO REGALÍAS 2026</span>
+            <strong class="g">US$ ${formatNum(acum.regalias_usd_millones || 1628)}M</strong>
+            <small>Recaudación hidrocarburífera NQN</small>
+          </div>
+          <div class="metric">
+            <span>SUPERÁVIT ENERGÉTICO 2026</span>
+            <strong class="c">+US$ ${formatNum(acum.superavit_energetico_usd_millones || 10380)}M</strong>
+            <small>Balanza comercial sectorial</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${rigiHtml}
+
+    <div class="chart-card" style="margin-top:12px">
+      <div class="stat-title">
+        <b>VALORIZACIÓN DE PRODUCCIÓN SHALE · FACTURACIÓN BRUTA MENSUAL (MILLONES DE USD)</b>
+        <span>CLIC EN UN PUNTO PARA INSPECCIONAR ESE MES</span>
+      </div>
+      ${renderEconomiaSerieSvg(mensual, economiaMesIdx)}
+    </div>
+
+    <div class="prod-foot" style="margin-top:8px">
+      Fuente: ${esc(economiaVmData.fuente || 'Secretaría de Energía / Min. Economía Neuquén / INDEC / BCRA')} · Último cierre: ${esc(economiaVmData.ultima_actualizacion || '2026-10-31')} · Para actualizar automáticamente, guardá <code>C:\territoria-data\economia_vm.json</code> (puerto 8085) o cargalo con el botón superior.
+    </div>
+  `;
+}
 </script>
 
 </html>
