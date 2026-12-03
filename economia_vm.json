@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "periodo": "2026-11",
+    "fuente": "Secretaría de Energía / Subsecretaría de Hidrocarburos NQN",
+    "actualizado": "2026-12-01",
+    "medanito_usd_bbl": 75.4,
+    "brent_usd_bbl": 74.1,
+    "gas_usd_mmbtu": 3.25,
+    "facturacion_vm_musd": 1524,
+    "regalias_nqn_musd": 187.0,
+    "regalias_nqn_mars": 358597,
+    "balanza_energetica_musd": 953
+  },
+  "netback": {
+    "precio_realizado": 75.4,
+    "regalias_pct": 12.0,
+    "regalias_usd": 9.05,
+    "lifting_usd": 4.45,
+    "transporte_usd": 2.8
+  },
+  "operadoras": [
+    {
+      "empresa": "YPF",
+      "capex": 3450,
+      "reg": 92.4,
+      "lift": 4.3,
+      "col": "#29c7d9",
+      "proy": "Loma Campana, La Amarga Chica, Bandurria Sur"
+    },
+    {
+      "empresa": "Vista",
+      "capex": 1320,
+      "reg": 26.8,
+      "lift": 4.4,
+      "col": "#f4b544",
+      "proy": "Bajada del Palo Oeste / Este"
+    },
+    {
+      "empresa": "Tecpetrol",
+      "capex": 980,
+      "reg": 18.5,
+      "lift": 4.1,
+      "col": "#31d67b",
+      "proy": "Fortín de Piedra, Los Toldos II Este"
+    },
+    {
+      "empresa": "PAE",
+      "capex": 940,
+      "reg": 15.2,
+      "lift": 4.65,
+      "col": "#a78bfa",
+      "proy": "Lindero Atravesado, Aguada Pichana"
+    }
+  ]
+}

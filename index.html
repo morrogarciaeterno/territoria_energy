@@ -369,7 +369,10 @@ footer{
       <div class="brand-logo"><svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Territoria Energy"><defs><clipPath id="badgeClip"><circle cx="110" cy="112" r="82"/></clipPath><linearGradient id="skyBand1" x1="28" y1="30" x2="192" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#194256"/><stop offset="100%" stop-color="#2a687c"/></linearGradient><linearGradient id="sunGlow" x1="110" y1="45" x2="165" y2="125" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#f6c667"/><stop offset="100%" stop-color="#d4933b"/></linearGradient><linearGradient id="riverGrad" x1="90" y1="125" x2="125" y2="195" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#33c2cf"/><stop offset="100%" stop-color="#105e78"/></linearGradient><linearGradient id="ringMetal" x1="25" y1="25" x2="195" y2="195" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#58e6e0"/><stop offset="50%" stop-color="#1c4a63"/><stop offset="100%" stop-color="#24d6d0"/></linearGradient></defs><g clip-path="url(#badgeClip)"><rect x="24" y="26" width="172" height="172" fill="#0d2332"/><circle cx="110" cy="112" r="82" fill="url(#skyBand1)"/><circle cx="118" cy="108" r="64" fill="#23576b"/><circle cx="126" cy="104" r="48" fill="url(#sunGlow)" opacity=".88"/><circle cx="130" cy="102" r="31" fill="#fbe1a1" opacity=".72"/><path d="M52 84H98C103 84 106 80.5 106 76C106 71.8 102.8 68.5 98.6 68.2C97.2 61.5 91.2 56.5 84 56.5C77.5 56.5 72 60.5 69.8 66.2C68.6 65.8 67.3 65.5 66 65.5C59.4 65.5 54 70.9 54 77.5C54 79.8 54.7 82 55.8 83.8" fill="#d9eef5" stroke="#0b2230" stroke-width="2.2"/><path d="M122 128L150 76L176 112L194 94V146H122V128Z" fill="#6f6556" stroke="#0b2230" stroke-width="2.2"/><path d="M110 56C125.5 56 138 68.5 138 84C138 103.5 110 131 110 131C110 131 82 103.5 82 84C82 68.5 94.5 56 110 56Z" fill="#0b2434" stroke="#64efe9" stroke-width="2.4"/><circle cx="110" cy="84" r="11.5" fill="#eaf6fa"/><path d="M26 134C54 128 84 134 106 144L92 196H26V134Z" fill="#3b5e47" stroke="#0b2230" stroke-width="2.2"/><path d="M194 116C168 118 144 130 130 148C118 164 114 180 112 196H194V116Z" fill="#4f7755" stroke="#0b2230" stroke-width="2.2"/><path d="M104 136C116 144 96 158 104 172C110 182 102 190 94 196H122C130 186 132 174 124 162C116 150 128 140 120 134H104Z" fill="url(#riverGrad)" stroke="#0b2230" stroke-width="2"/><path d="M34 148L74 134L104 146V162L66 176L34 162V148Z" fill="#233746" stroke="#0b2230" stroke-width="2.2"/><path d="M58 152L69 114L79 150M62 136H75" stroke="#d8e8f0" stroke-width="2.5"/><path d="M46 122L89 102" stroke="#f0c265" stroke-width="3.6"/><path d="M87 96C94 97.5 98 103 96.5 111L88.5 108Z" fill="#f0c265" stroke="#0b2230" stroke-width="1.8"/></g><circle cx="110" cy="112" r="82" stroke="url(#ringMetal)" stroke-width="5"/><circle cx="110" cy="112" r="86" stroke="#24d6d0" stroke-width="1" stroke-opacity=".35"/><g transform="translate(166,44) rotate(36)"><rect x="-34" y="-8" width="22" height="16" rx="2" fill="#2c7da0" stroke="#0b2230" stroke-width="2"/><rect x="12" y="-8" width="22" height="16" rx="2" fill="#2c7da0" stroke="#0b2230" stroke-width="2"/><rect x="-9" y="-10" width="18" height="20" rx="3" fill="#dcebf2" stroke="#0b2230" stroke-width="2"/></g></svg></div>
       <span>TERRITORIA <b>ENERGY</b></span>
     </div>
-    <div class="status"><i class="dot"></i><span id="apiStatus">API LISTA</span></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button type="button" class="back-btn" style="height:32px;padding:0 11px;font-size:9.5px;border-color:#26465e;color:var(--c)" onclick="openDataManagerModal()">⚙ GESTIÓN DE DATOS</button>
+      <div class="status"><i class="dot"></i><span id="apiStatus">API LISTA</span></div>
+    </div>
   </header>
 
   <main class="home">
@@ -6196,7 +6199,75 @@ closeModal = function(){
 
 
 <script>
-// === VENTANAS / POPUPS OPERATIVOS · FRACTURAS · ECONOMÍA VM · PERFORACIÓN · PROVEEDORES / RIGS ===
+// === GESTOR DE DATOS COMERCIAL (FETCH JSON EXTERNO + OVERRIDE LOCAL + IMPORTADOR CSV/JSON + EXPORTADOR) ===
+const DEFAULT_DATASETS_V124 = {
+  fracturas: {"meta": {"periodo": "2026-11", "fuente": "NCS Multistage / Reporte Mensual Fracturas Vaca Muerta", "actualizado": "2026-12-01", "sets_activos": 15, "arena_tn_etapa": 235, "agua_m3_etapa": 1480, "mix_oil_pct": 90, "mix_gas_pct": 10, "acumulado_anual_etapas": 24028}, "servicios": [{"empresa": "Halliburton", "etapas": 1477, "color": "#ff5e68", "detalle": "", "ops": {"YPF": 1209, "Shell": 178, "Pampa Energía": 90}}, {"empresa": "SLB", "etapas": 408, "color": "#29c7d9", "detalle": "", "ops": {"YPF": 231, "Vista": 132, "Pampa Energía": 45}}, {"empresa": "Tenaris", "etapas": 323, "color": "#58e6e0", "detalle": "", "ops": {"Tecpetrol": 239, "TotalEnergies": 84}}, {"empresa": "SPI", "etapas": 100, "color": "#31d67b", "detalle": "", "ops": {"Pluspetrol": 100}}, {"empresa": "Calfrac", "etapas": 95, "color": "#f4b544", "detalle": "", "ops": {"Vista": 95}}, {"empresa": "San Antonio", "etapas": 64, "color": "#a78bfa", "detalle": "Estimulación hidráulica, cementación, coiled tubing y equipos de torre", "ops": {"YPF": 40, "PAE": 24}}]},
+  economia: {"meta": {"periodo": "2026-11", "fuente": "Secretaría de Energía / Subsecretaría de Hidrocarburos NQN", "actualizado": "2026-12-01", "medanito_usd_bbl": 75.4, "brent_usd_bbl": 74.1, "gas_usd_mmbtu": 3.25, "facturacion_vm_musd": 1524, "regalias_nqn_musd": 187.0, "regalias_nqn_mars": 358597, "balanza_energetica_musd": 953}, "netback": {"precio_realizado": 75.4, "regalias_pct": 12.0, "regalias_usd": 9.05, "lifting_usd": 4.45, "transporte_usd": 2.8}, "operadoras": [{"empresa": "YPF", "capex": 3450, "reg": 92.4, "lift": 4.3, "col": "#29c7d9", "proy": "Loma Campana, La Amarga Chica, Bandurria Sur"}, {"empresa": "Vista", "capex": 1320, "reg": 26.8, "lift": 4.4, "col": "#f4b544", "proy": "Bajada del Palo Oeste / Este"}, {"empresa": "Tecpetrol", "capex": 980, "reg": 18.5, "lift": 4.1, "col": "#31d67b", "proy": "Fortín de Piedra, Los Toldos II Este"}, {"empresa": "PAE", "capex": 940, "reg": 15.2, "lift": 4.65, "col": "#a78bfa", "proy": "Lindero Atravesado, Aguada Pichana"}]},
+  perforacion: {"meta": {"periodo": "2026-11", "fuente": "SESCO / Ministerio de Energía y Recursos Naturales NQN", "actualizado": "2026-12-01", "pozos_productores_oil": 2480, "pozos_horizontales_vm": 1845, "rama_lateral_prom_m": 2890, "agua_inyectada_mil_m3": 2860, "rec_secundaria_pct": 18.4, "agua_producida_mil_m3": 4120}, "operadoras": [{"empresa": "YPF", "activos": 1140, "horiz": 910, "rama": 2950, "iny": 1420, "col": "#29c7d9"}, {"empresa": "PAE", "activos": 280, "horiz": 135, "rama": 2710, "iny": 490, "col": "#31d67b"}, {"empresa": "Vista", "activos": 265, "horiz": 210, "rama": 2840, "iny": 180, "col": "#f4b544"}, {"empresa": "Tecpetrol", "activos": 230, "horiz": 195, "rama": 3020, "iny": 95, "col": "#a78bfa"}], "sesco": [{"tipo": "Extracción No Convencional (Shale / Tight)", "pct": 79.2, "detalle": "362,4 Mbbl/d petróleo · 1.920 Mm³ gas", "col": "#29c7d9"}, {"tipo": "Recuperación Secundaria (Inyección de Agua)", "pct": 12.7, "detalle": "58,1 Mbbl/d petróleo · 145 Mm³ gas", "col": "#31d67b"}, {"tipo": "Extracción Primaria Convencional", "pct": 8.1, "detalle": "37,0 Mbbl/d petróleo · 508 Mm³ gas", "col": "#f4b544"}]},
+  proveedores: {"meta": {"periodo": "2026-11", "fuente": "Relevamiento Equipos de Torre & Sets VM · Cuenca Neuquina", "actualizado": "2026-12-01"}, "proveedores": [{"proveedor": "Halliburton", "color": "#ff5e68", "rigs_activos": 9, "sets_fractura": 6, "etapas_mes": 1477, "esp": "Estimulación hidráulica masiva, wireline y cementación"}, {"proveedor": "SLB", "color": "#29c7d9", "rigs_activos": 6, "sets_fractura": 3, "etapas_mes": 408, "esp": "Fractura hidráulica, direccional y servicios integrados"}, {"proveedor": "Tenaris", "color": "#58e6e0", "rigs_activos": 4, "sets_fractura": 2, "etapas_mes": 323, "esp": "Estimulación hidráulica integrada y tubular OCTG"}, {"proveedor": "San Antonio", "color": "#a78bfa", "rigs_activos": 7, "sets_fractura": 1, "etapas_mes": 64, "esp": "Equipos de torre (rigs), cementación, coiled tubing y estimulación"}, {"proveedor": "SPI", "color": "#31d67b", "rigs_activos": 3, "sets_fractura": 1, "etapas_mes": 100, "esp": "Servicios integrados de fractura y estimulación"}, {"proveedor": "Calfrac", "color": "#f4b544", "rigs_activos": 3, "sets_fractura": 1, "etapas_mes": 95, "esp": "Fractura hidráulica en ventana shale oil"}]}
+};
+
+const DATASET_FILES_V124 = {
+  fracturas: 'fracturas_vm.json',
+  economia: 'economia_vm.json',
+  perforacion: 'perforacion_sesco_nqn.json',
+  proveedores: 'proveedores_rigs_nqn.json'
+};
+
+const datasetMemoryCacheV124 = {};
+
+async function getDatasetV124(key){
+  try{
+    const lsRaw = localStorage.getItem('territoria_ds_' + key);
+    if(lsRaw){
+      const parsed = JSON.parse(lsRaw);
+      if(parsed && typeof parsed === 'object'){
+        datasetMemoryCacheV124[key] = parsed;
+        return { data: parsed, source: 'LOCAL / EDITOR EN VIVO' };
+      }
+    }
+  }catch(_){}
+
+  const fileUrl = DATASET_FILES_V124[key];
+  if(fileUrl){
+    try{
+      const r = await fetch('./' + fileUrl + '?t=' + Date.now(), { cache: 'no-store' });
+      if(r.ok){
+        const j = await r.json();
+        if(j && typeof j === 'object'){
+          datasetMemoryCacheV124[key] = j;
+          return { data: j, source: fileUrl };
+        }
+      }
+    }catch(_){}
+  }
+
+  const fallback = datasetMemoryCacheV124[key] || DEFAULT_DATASETS_V124[key];
+  return { data: fallback, source: 'BASE INTEGRADA' };
+}
+
+function saveDatasetOverrideV124(key, obj){
+  datasetMemoryCacheV124[key] = obj;
+  try{ localStorage.setItem('territoria_ds_' + key, JSON.stringify(obj)); }catch(_){}
+}
+
+function resetDatasetOverrideV124(key){
+  delete datasetMemoryCacheV124[key];
+  try{ localStorage.removeItem('territoria_ds_' + key); }catch(_){}
+}
+
+function downloadJsonFileV124(filename, obj){
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 const COMPANY_FLAGS_V120 = {
   "Halliburton": { code: "US", country: "Estados Unidos", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle"><rect width="16" height="11" fill="#b22234"/><path d="M0 1.7h16M0 3.4h16M0 5.1h16M0 6.8h16M0 8.5h16M0 10.2h16" stroke="#fff" stroke-width="0.85"/><rect width="7.2" height="5.9" fill="#3c3b6e"/></svg>' },
   "SLB": { code: "FR/US", country: "Francia / EE.UU.", svg: '<svg width="16" height="11" viewBox="0 0 16 11" style="border-radius:2px;vertical-align:middle"><rect width="5.33" height="11" fill="#002395"/><rect x="5.33" width="5.34" height="11" fill="#fff"/><rect x="10.67" width="5.33" height="11" fill="#ed2939"/></svg>' },
@@ -6220,10 +6291,11 @@ function badgeV120(name){
   return `<span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap">${info.svg}<span>${esc(name)}</span></span>`;
 }
 
-function abrirVentanaOperativaV120(titulo, subtitulo, htmlInterno){
+function abrirVentanaOperativaV120(titulo, subtitulo, htmlInterno, layerLabel='DATOS'){
   const modalEl = document.getElementById('modal');
   const bodyEl = document.getElementById('modalBody');
   const titleEl = document.getElementById('title');
+  const layerEl = document.getElementById('layer');
   const detailEl = document.getElementById('detail');
   const filterCardEl = document.getElementById('filterCard');
   const localCardEl = document.getElementById('localCortesCard');
@@ -6234,9 +6306,13 @@ function abrirVentanaOperativaV120(titulo, subtitulo, htmlInterno){
   if(detailCardEl) detailCardEl.style.display = '';
   if(bodyEl) bodyEl.classList.add('stats-mode');
   if(titleEl) titleEl.textContent = titulo;
+  if(layerEl) layerEl.textContent = layerLabel;
   if(detailEl){
     detailEl.innerHTML = `
-      <div class="banner"><b>${esc(titulo)}</b><small>${esc(subtitulo)}</small></div>
+      <div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div><b>${esc(titulo)}</b><small>${esc(subtitulo)}</small></div>
+        <button type="button" class="back-btn" style="height:30px;padding:0 10px;font-size:9px;border-color:var(--c);color:var(--c)" onclick="openDataManagerModal()">✎ EDITAR / ACTUALIZAR DATOS</button>
+      </div>
       ${htmlInterno}
     `;
   }
@@ -6247,34 +6323,32 @@ function abrirVentanaOperativaV120(titulo, subtitulo, htmlInterno){
 }
 
 let fracOpSelV120 = '';
-function openFracturasNeuquina(){
+async function openFracturasNeuquina(){
   current = 'fracturasNqn';
   fracOpSelV120 = '';
-  renderFracturasV120();
+  await renderFracturasV120();
 }
 
-function setFracOpV120(op){
+async function setFracOpV120(op){
   fracOpSelV120 = op || '';
-  renderFracturasV120();
+  await renderFracturasV120();
 }
 
-function renderFracturasV120(){
-  const servicios = [
-    { empresa: "Halliburton", etapas: 1477, color: "#ff5e68", ops: { "YPF": 1209, "Shell": 178, "Pampa Energía": 90 } },
-    { empresa: "SLB", etapas: 408, color: "#29c7d9", ops: { "YPF": 231, "Vista": 132, "Pampa Energía": 45 } },
-    { empresa: "Tenaris", etapas: 323, color: "#58e6e0", ops: { "Tecpetrol": 239, "TotalEnergies": 84 } },
-    { empresa: "SPI", etapas: 100, color: "#31d67b", ops: { "Pluspetrol": 100 } },
-    { empresa: "Calfrac", etapas: 95, color: "#f4b544", ops: { "Vista": 95 } },
-    { empresa: "San Antonio", etapas: 64, color: "#a78bfa", detalle: "Estimulación hidráulica, cementación, coiled tubing y equipos de torre", ops: { "YPF": 40, "PAE": 24 } }
-  ];
+async function renderFracturasV120(){
+  const { data: ds, source } = await getDatasetV124('fracturas');
+  const meta = ds.meta || {};
+  const servicios = Array.isArray(ds.servicios) ? ds.servicios : [];
 
-  const opsAll = ["YPF", "Vista", "Tecpetrol", "Pampa Energía", "Pluspetrol", "PAE", "Shell", "TotalEnergies"];
+  const opsSet = new Set();
+  servicios.forEach(s => Object.keys(s.ops || {}).forEach(o => opsSet.add(o)));
+  const opsAll = [...opsSet];
+
   const btnsOp = [`<button type="button" class="${!fracOpSelV120?'active':''}" onclick="setFracOpV120('')">TODAS</button>`]
-    .concat(opsAll.map(op => `<button type="button" class="${fracOpSelV120===op?'active':''}" onclick="setFracOpV120('${esc(op).replace(/'/g,"\'")}')">${esc(op)}</button>`))
+    .concat(opsAll.map(op => `<button type="button" class="${fracOpSelV120===op?'active':''}" onclick="setFracOpV120('${esc(op).replace(/'/g,"\\'")}')">${esc(op)}</button>`))
     .join('');
 
   const items = servicios.map(s => {
-    const val = fracOpSelV120 ? (Number(s.ops[fracOpSelV120]) || 0) : s.etapas;
+    const val = fracOpSelV120 ? (Number((s.ops || {})[fracOpSelV120]) || 0) : (Number(s.etapas) || 0);
     return { ...s, val };
   }).filter(x => x.val > 0).sort((a,b) => b.val - a.val);
 
@@ -6284,34 +6358,38 @@ function renderFracturasV120(){
   const barsHtml = items.map((s, i) => {
     const pct = Math.max(4, (s.val / maxV) * 100);
     const share = (s.val / totalView) * 100;
-    const opsTxt = Object.entries(s.ops).map(([o, n]) => `${badgeV120(o)}: <b>${formatNum(n)}</b>`).join(' · ');
+    const opsTxt = Object.entries(s.ops || {}).map(([o, n]) => `${badgeV120(o)}: <b>${formatNum(n)}</b>`).join(' · ');
     return `<div class="bar-item" style="padding:9px 11px;border-radius:8px;border:1px solid #1b3346;background:#08141f;margin-bottom:8px">
       <div class="bar-top" style="font-size:11.5px;align-items:center;margin-bottom:4px">
         <span><b>${i+1}.°</b> ${badgeV120(s.empresa)}</span>
-        <span style="color:${s.color};font-weight:800">${formatNum(s.val)} et. (${formatNum(share)}%)</span>
+        <span style="color:${s.color||'#29c7d9'};font-weight:800">${formatNum(s.val)} et. (${formatNum(share)}%)</span>
       </div>
       ${s.detalle ? `<div style="font-size:9px;color:#58e6e0;margin:2px 0 4px">${esc(s.detalle)}</div>` : ''}
       <div class="bar-sub" style="margin-bottom:5px">${opsTxt}</div>
-      <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${s.color}"></div></div>
+      <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${s.color||'#29c7d9'}}"></div></div>
     </div>`;
   }).join('');
 
   const matrizRows = [];
   for(const s of items){
-    for(const [op, n] of Object.entries(s.ops)){
+    for(const [op, n] of Object.entries(s.ops || {})){
       if(!fracOpSelV120 || op === fracOpSelV120){
-        matrizRows.push({ empresa: s.empresa, color: s.color, operadora: op, etapas: Number(n) || 0 });
+        matrizRows.push({ empresa: s.empresa, color: s.color || '#29c7d9', operadora: op, etapas: Number(n) || 0 });
       }
     }
   }
   matrizRows.sort((a,b) => b.etapas - a.etapas);
 
+  const arenaEt = Number(meta.arena_tn_etapa) || 235;
+  const aguaEt = Number(meta.agua_m3_etapa) || 1480;
+  const setsAct = Number(meta.sets_activos) || 15;
+
   const rightPanelHtml = `
     <div class="ctrl-kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0">
       <div class="ctrl-kpi" style="--kc:#a78bfa"><small>Etapas Activas</small><strong>${formatNum(totalView)}</strong><span>${fracOpSelV120 ? esc(fracOpSelV120.toUpperCase()) : 'TOTAL VACA MUERTA'}</span></div>
-      <div class="ctrl-kpi" style="--kc:#29c7d9"><small>Ritmo Operativo</small><strong>${formatNum(totalView / 31)} et/día</strong><span>15 SETS · 235 TN ARENA/ET.</span></div>
-      <div class="ctrl-kpi" style="--kc:#f4b544"><small>Arena Estimada</small><strong>${formatNum(Math.round(totalView * 235))} tn</strong><span>${formatNum(Math.round((totalView * 1480)/1000))} MIL M³ AGUA</span></div>
-      <div class="ctrl-kpi" style="--kc:#31d67b"><small>Mix Fluido</small><strong>90% Oil · 10% Gas</strong><span>ACUM. 2026: 24.028 ETAPAS</span></div>
+      <div class="ctrl-kpi" style="--kc:#29c7d9"><small>Ritmo Operativo</small><strong>${formatNum(totalView / 31)} et/día</strong><span>${setsAct} SETS · ${formatNum(arenaEt)} TN ARENA/ET.</span></div>
+      <div class="ctrl-kpi" style="--kc:#f4b544"><small>Arena Estimada</small><strong>${formatNum(Math.round(totalView * arenaEt))} tn</strong><span>${formatNum(Math.round((totalView * aguaEt)/1000))} MIL M³ AGUA</span></div>
+      <div class="ctrl-kpi" style="--kc:#31d67b"><small>Mix Fluido</small><strong>${meta.mix_oil_pct||90}% Oil · ${meta.mix_gas_pct||10}% Gas</strong><span>ACUM. ANUAL: ${formatNum(meta.acumulado_anual_etapas||24028)} ETAPAS</span></div>
     </div>
     <div class="cmp-table-wrap" style="margin-top:10px">
       <table class="cmp-table">
@@ -6334,7 +6412,7 @@ function renderFracturasV120(){
 
   abrirVentanaOperativaV120(
     'CUENCA NEUQUINA · FRACTURAS VACA MUERTA',
-    'Etapas hidráulicas, sets y empresas de servicio (incluyendo San Antonio Internacional)',
+    `Período: ${meta.periodo || '—'} · Fuente: ${meta.fuente || '—'} · Origen: ${source}`,
     `<div class="stats-toolbar"><div class="stats-cuencas">${btnsOp}</div></div>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start">
       <div class="stats-panel" style="margin-top:0">
@@ -6345,42 +6423,51 @@ function renderFracturasV120(){
         <div class="stat-title"><b>INDICADORES &amp; MATRIZ SERVICIO → OPERADORA</b><span>DETALLE OPERATIVO</span></div>
         ${rightPanelHtml}
       </div>
-    </div>`
+    </div>`,
+    `PERÍODO ${meta.periodo || ''}`
   );
 }
 
-function openEconomiaNeuquina(){
+async function openEconomiaNeuquina(){
   current = 'economiaNqn';
-  const ops = [
-    { empresa: "YPF", capex: 3450, reg: 92.4, lift: 4.3, col: "#29c7d9", proy: "Loma Campana, La Amarga Chica, Bandurria Sur" },
-    { empresa: "Vista", capex: 1320, reg: 26.8, lift: 4.4, col: "#f4b544", proy: "Bajada del Palo Oeste / Este" },
-    { empresa: "Tecpetrol", capex: 980, reg: 18.5, lift: 4.1, col: "#31d67b", proy: "Fortín de Piedra, Los Toldos II Este" },
-    { empresa: "PAE", capex: 940, reg: 15.2, lift: 4.65, col: "#a78bfa", proy: "Lindero Atravesado, Aguada Pichana" }
-  ];
+  const { data: ds, source } = await getDatasetV124('economia');
+  const meta = ds.meta || {};
+  const nb = ds.netback || {};
+  const ops = Array.isArray(ds.operadoras) ? ds.operadoras : [];
+  const maxCapex = Math.max(...ops.map(x => Number(x.capex) || 0), 1);
+
   const barsHtml = ops.map((o, i) => `
     <div class="bar-item" style="padding:9px 11px;border-radius:8px;border:1px solid #1b3346;background:#08141f;margin-bottom:8px">
-      <div class="bar-top"><b>${i+1}.° ${badgeV120(o.empresa)}</b><span style="color:${o.col}">CapEx US$ ${formatNum(o.capex)}M · Reg. US$ ${formatNum(o.reg)}M</span></div>
-      <div class="bar-sub">Lifting cost: US$ ${formatNum(o.lift)}/boe · ${esc(o.proy)}</div>
-      <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:${Math.min(100,(o.capex/3450)*100).toFixed(1)}%;background:${o.col}"></div></div>
+      <div class="bar-top"><b>${i+1}.° ${badgeV120(o.empresa)}</b><span style="color:${o.col||'#29c7d9'}">CapEx US$ ${formatNum(o.capex)}M · Reg. US$ ${formatNum(o.reg)}M</span></div>
+      <div class="bar-sub">Lifting cost: US$ ${formatNum(o.lift)}/boe · ${esc(o.proy||'')}</div>
+      <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:${Math.min(100,((Number(o.capex)||0)/maxCapex)*100).toFixed(1)}%;background:${o.col||'#29c7d9'}"></div></div>
     </div>
   `).join('');
 
+  const pReal = Number(nb.precio_realizado ?? meta.medanito_usd_bbl) || 75.40;
+  const regUsd = Number(nb.regalias_usd) || Number((pReal * ((Number(nb.regalias_pct)||12)/100)).toFixed(2));
+  const liftUsd = Number(nb.lifting_usd) || 4.45;
+  const transUsd = Number(nb.transporte_usd) || 2.80;
+  const netbackUsd = Math.max(0, pReal - regUsd - liftUsd - transUsd);
+  const netbackPct = pReal > 0 ? (netbackUsd / pReal) * 100 : 0;
+  const spreadBrent = (Number(meta.medanito_usd_bbl)||0) - (Number(meta.brent_usd_bbl)||0);
+
   const netbackHtml = `
     <div class="ctrl-kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0">
-      <div class="ctrl-kpi" style="--kc:#f4b544"><small>Crudo Medanito</small><strong>US$ 75,40/bbl</strong><span>SPREAD +US$ 1,30 VS BRENT</span></div>
-      <div class="ctrl-kpi" style="--kc:#29c7d9"><small>Gas Boca de Pozo</small><strong>US$ 3,25/MMBTU</strong><span>FACTURACIÓN VM US$ 1.524M</span></div>
-      <div class="ctrl-kpi" style="--kc:#31d67b"><small>Regalías Neuquén</small><strong>US$ 187,0M</strong><span>$ 358.597 MILLONES ARS</span></div>
-      <div class="ctrl-kpi" style="--kc:#a78bfa"><small>Balanza Energética</small><strong>+US$ 953M</strong><span>SALDO COMERCIAL MENSUAL</span></div>
+      <div class="ctrl-kpi" style="--kc:#f4b544"><small>Crudo Medanito</small><strong>US$ ${formatNum(meta.medanito_usd_bbl)}/bbl</strong><span>SPREAD ${spreadBrent>=0?'+':''}US$ ${formatNum(spreadBrent)} VS BRENT</span></div>
+      <div class="ctrl-kpi" style="--kc:#29c7d9"><small>Gas Boca de Pozo</small><strong>US$ ${formatNum(meta.gas_usd_mmbtu)}/MMBTU</strong><span>FACTURACIÓN VM US$ ${formatNum(meta.facturacion_vm_musd)}M</span></div>
+      <div class="ctrl-kpi" style="--kc:#31d67b"><small>Regalías Neuquén</small><strong>US$ ${formatNum(meta.regalias_nqn_musd)}M</strong><span>$ ${formatNum(meta.regalias_nqn_mars)} MILLONES ARS</span></div>
+      <div class="ctrl-kpi" style="--kc:#a78bfa"><small>Balanza Energética</small><strong>+US$ ${formatNum(meta.balanza_energetica_musd)}M</strong><span>SALDO COMERCIAL MENSUAL</span></div>
     </div>
     <div class="cmp-table-wrap" style="margin-top:10px">
       <table class="cmp-table">
         <thead><tr><th>UNIT ECONOMICS SHALE OIL</th><th style="text-align:right">USD/BBL</th><th style="text-align:right">%</th></tr></thead>
         <tbody>
-          <tr><td style="font-weight:800;color:#f4b544">Precio Realizado Medanito</td><td class="col-b" style="text-align:right">US$ 75,40</td><td style="text-align:right">100,0%</td></tr>
-          <tr><td class="col-field">(-) Regalías Neuquén (12%)</td><td style="text-align:right;color:#ff5e68">- US$ 9,05</td><td style="text-align:right">12,0%</td></tr>
-          <tr><td class="col-field">(-) Lifting Cost Shale Promedio</td><td style="text-align:right;color:#ff5e68">- US$ 4,45</td><td style="text-align:right">5,9%</td></tr>
-          <tr><td class="col-field">(-) Transporte / Oleoducto</td><td style="text-align:right;color:#ff5e68">- US$ 2,80</td><td style="text-align:right">3,7%</td></tr>
-          <tr class="diff-row"><td style="font-weight:900;color:#31d67b">NETBACK OPERATIVO</td><td style="text-align:right;font-weight:900;color:#31d67b">US$ 59,10</td><td style="text-align:right;color:#31d67b">78,4%</td></tr>
+          <tr><td style="font-weight:800;color:#f4b544">Precio Realizado Medanito</td><td class="col-b" style="text-align:right">US$ ${formatNum(pReal)}</td><td style="text-align:right">100,0%</td></tr>
+          <tr><td class="col-field">(-) Regalías Neuquén (${formatNum(nb.regalias_pct||12)}%)</td><td style="text-align:right;color:#ff5e68">- US$ ${formatNum(regUsd)}</td><td style="text-align:right">${formatNum((regUsd/pReal)*100)}%</td></tr>
+          <tr><td class="col-field">(-) Lifting Cost Shale Promedio</td><td style="text-align:right;color:#ff5e68">- US$ ${formatNum(liftUsd)}</td><td style="text-align:right">${formatNum((liftUsd/pReal)*100)}%</td></tr>
+          <tr><td class="col-field">(-) Transporte / Oleoducto</td><td style="text-align:right;color:#ff5e68">- US$ ${formatNum(transUsd)}</td><td style="text-align:right">${formatNum((transUsd/pReal)*100)}%</td></tr>
+          <tr class="diff-row"><td style="font-weight:900;color:#31d67b">NETBACK OPERATIVO</td><td style="text-align:right;font-weight:900;color:#31d67b">US$ ${formatNum(netbackUsd)}</td><td style="text-align:right;color:#31d67b">${formatNum(netbackPct)}%</td></tr>
         </tbody>
       </table>
     </div>
@@ -6388,7 +6475,7 @@ function openEconomiaNeuquina(){
 
   abrirVentanaOperativaV120(
     'CUENCA NEUQUINA · ECONOMÍA VM',
-    'Medanito US$ 75,40/bbl · Brent US$ 74,10/bbl · Gas US$ 3,25/MMBTU · Regalías NQN US$ 187,0M',
+    `Período: ${meta.periodo || '—'} · Fuente: ${meta.fuente || '—'} · Origen: ${source}`,
     `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start">
       <div class="stats-panel" style="margin-top:0">
         <div class="stat-title"><b>CAPEX &amp; REGALÍAS POR OPERADORA</b><span>50% COMPACTO</span></div>
@@ -6398,55 +6485,48 @@ function openEconomiaNeuquina(){
         <div class="stat-title"><b>INDICADORES &amp; NETBACK POR BARRIL</b><span>UNIT ECONOMICS</span></div>
         ${netbackHtml}
       </div>
-    </div>`
+    </div>`,
+    `PERÍODO ${meta.periodo || ''}`
   );
 }
 
-function openPerforacionSescoNeuquina(){
+async function openPerforacionSescoNeuquina(){
   current = 'perfSescoNqn';
-  const rows = [
-    { empresa: "YPF", activos: 1140, horiz: 910, rama: 2950, iny: 1420, col: "#29c7d9" },
-    { empresa: "PAE", activos: 280, horiz: 135, rama: 2710, iny: 490, col: "#31d67b" },
-    { empresa: "Vista", activos: 265, horiz: 210, rama: 2840, iny: 180, col: "#f4b544" },
-    { empresa: "Tecpetrol", activos: 230, horiz: 195, rama: 3020, iny: 95, col: "#a78bfa" }
-  ];
+  const { data: ds, source } = await getDatasetV124('perforacion');
+  const meta = ds.meta || {};
+  const rows = Array.isArray(ds.operadoras) ? ds.operadoras : [];
+  const sesco = Array.isArray(ds.sesco) ? ds.sesco : [];
+  const maxAct = Math.max(...rows.map(x => Number(x.activos) || 0), 1);
+
   const htmlRows = rows.map((r, i) => `
     <div class="bar-item" style="padding:9px 11px;border-radius:8px;border:1px solid #1b3346;background:#08141f;margin-bottom:8px">
-      <div class="bar-top"><b>${i+1}.° ${badgeV120(r.empresa)}</b><span style="color:${r.col}">${formatNum(r.activos)} activos · ${formatNum(r.horiz)} horiz.</span></div>
+      <div class="bar-top"><b>${i+1}.° ${badgeV120(r.empresa)}</b><span style="color:${r.col||'#29c7d9'}">${formatNum(r.activos)} activos · ${formatNum(r.horiz)} horiz.</span></div>
       <div class="bar-sub">Rama horizontal prom.: <b>${formatNum(r.rama)} m</b> · Agua inyectada: <b>${formatNum(r.iny)} mil m³</b></div>
-      <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:${Math.min(100,(r.activos/1140)*100).toFixed(1)}%;background:${r.col}"></div></div>
+      <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:${Math.min(100,((Number(r.activos)||0)/maxAct)*100).toFixed(1)}%;background:${r.col||'#29c7d9'}"></div></div>
+    </div>
+  `).join('');
+
+  const sescoBars = sesco.map(s => `
+    <div class="bar-item" style="padding:9px 11px;border-radius:8px;border:1px solid #1b3346;background:#08141f;margin-bottom:8px">
+      <div class="bar-top"><b style="color:${s.col||'#29c7d9'}">${esc(s.tipo)}</b><span>${formatNum(s.pct)}%</span></div>
+      <div class="bar-sub">${esc(s.detalle||'')}</div>
+      <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:${Math.min(100,Number(s.pct)||0)}%;background:${s.col||'#29c7d9'}"></div></div>
     </div>
   `).join('');
 
   const sescoHtml = `
     <div class="ctrl-kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0">
-      <div class="ctrl-kpi" style="--kc:#29c7d9"><small>Pozos Productores Oil</small><strong>2.480</strong><span>1.845 HORIZONTALES VM</span></div>
-      <div class="ctrl-kpi" style="--kc:#31d67b"><small>Rama Lateral Promedio</small><strong>2.890 m</strong><span>VENTANA VACA MUERTA</span></div>
-      <div class="ctrl-kpi" style="--kc:#f4b544"><small>Agua Inyectada</small><strong>2.860 mil m³</strong><span>REC. SECUNDARIA 18,4%</span></div>
-      <div class="ctrl-kpi" style="--kc:#a78bfa"><small>Agua Producida</small><strong>4.120 mil m³</strong><span>BALANCE HÍDRICO MENSUAL</span></div>
+      <div class="ctrl-kpi" style="--kc:#29c7d9"><small>Pozos Productores Oil</small><strong>${formatNum(meta.pozos_productores_oil)}</strong><span>${formatNum(meta.pozos_horizontales_vm)} HORIZONTALES VM</span></div>
+      <div class="ctrl-kpi" style="--kc:#31d67b"><small>Rama Lateral Promedio</small><strong>${formatNum(meta.rama_lateral_prom_m)} m</strong><span>VENTANA VACA MUERTA</span></div>
+      <div class="ctrl-kpi" style="--kc:#f4b544"><small>Agua Inyectada</small><strong>${formatNum(meta.agua_inyectada_mil_m3)} mil m³</strong><span>REC. SECUNDARIA ${formatNum(meta.rec_secundaria_pct)}%</span></div>
+      <div class="ctrl-kpi" style="--kc:#a78bfa"><small>Agua Producida</small><strong>${formatNum(meta.agua_producida_mil_m3)} mil m³</strong><span>BALANCE HÍDRICO MENSUAL</span></div>
     </div>
-    <div style="margin-top:10px">
-      <div class="bar-item" style="padding:9px 11px;border-radius:8px;border:1px solid #1b3346;background:#08141f;margin-bottom:8px">
-        <div class="bar-top"><b style="color:#29c7d9">Extracción No Convencional (Shale / Tight)</b><span>79,2%</span></div>
-        <div class="bar-sub">362,4 Mbbl/d petróleo · 1.920 Mm³ gas</div>
-        <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:79.2%;background:#29c7d9"></div></div>
-      </div>
-      <div class="bar-item" style="padding:9px 11px;border-radius:8px;border:1px solid #1b3346;background:#08141f;margin-bottom:8px">
-        <div class="bar-top"><b style="color:#31d67b">Recuperación Secundaria (Inyección de Agua)</b><span>12,7%</span></div>
-        <div class="bar-sub">58,1 Mbbl/d petróleo · 145 Mm³ gas</div>
-        <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:12.7%;background:#31d67b"></div></div>
-      </div>
-      <div class="bar-item" style="padding:9px 11px;border-radius:8px;border:1px solid #1b3346;background:#08141f">
-        <div class="bar-top"><b style="color:#f4b544">Extracción Primaria Convencional</b><span>8,1%</span></div>
-        <div class="bar-sub">37,0 Mbbl/d petróleo · 508 Mm³ gas</div>
-        <div class="bar-track" style="height:7px"><div class="bar-fill" style="width:8.1%;background:#f4b544"></div></div>
-      </div>
-    </div>
+    <div style="margin-top:10px">${sescoBars}</div>
   `;
 
   abrirVentanaOperativaV120(
     'CUENCA NEUQUINA · PERFORACIÓN & SESCO',
-    'Pozos activos, ramas horizontales y desglose operativo en Vaca Muerta',
+    `Período: ${meta.periodo || '—'} · Fuente: ${meta.fuente || '—'} · Origen: ${source}`,
     `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start">
       <div class="stats-panel" style="margin-top:0">
         <div class="stat-title"><b>POZOS Y RAMAS POR OPERADORA</b><span>50% COMPACTO</span></div>
@@ -6456,7 +6536,8 @@ function openPerforacionSescoNeuquina(){
         <div class="stat-title"><b>TIPO DE EXTRACCIÓN (SESCO) &amp; BALANCE HÍDRICO</b><span>DESGLOSE</span></div>
         ${sescoHtml}
       </div>
-    </div>`
+    </div>`,
+    `PERÍODO ${meta.periodo || ''}`
   );
 }
 
@@ -6464,23 +6545,19 @@ let provSelA_V120 = "Halliburton";
 let provSelB_V120 = "San Antonio";
 let provMetric_V120 = "etapas_mes";
 
-function openProveedoresRigsNeuquina(){
+async function openProveedoresRigsNeuquina(){
   current = 'provRigsNqn';
-  renderProveedoresV120();
+  await renderProveedoresV120();
 }
 
-function renderProveedoresV120(){
-  const provs = [
-    { proveedor: "Halliburton", color: "#ff5e68", rigs_activos: 9, sets_fractura: 6, etapas_mes: 1477, esp: "Estimulación hidráulica masiva, wireline y cementación" },
-    { proveedor: "SLB", color: "#29c7d9", rigs_activos: 6, sets_fractura: 3, etapas_mes: 408, esp: "Fractura hidráulica, direccional y servicios integrados" },
-    { proveedor: "Tenaris", color: "#58e6e0", rigs_activos: 4, sets_fractura: 2, etapas_mes: 323, esp: "Estimulación hidráulica integrada y tubular OCTG" },
-    { proveedor: "San Antonio", color: "#a78bfa", rigs_activos: 7, sets_fractura: 1, etapas_mes: 64, esp: "Equipos de torre (rigs), cementación, coiled tubing y estimulación" },
-    { proveedor: "SPI", color: "#31d67b", rigs_activos: 3, sets_fractura: 1, etapas_mes: 100, esp: "Servicios integrados de fractura y estimulación" },
-    { proveedor: "Calfrac", color: "#f4b544", rigs_activos: 3, sets_fractura: 1, etapas_mes: 95, esp: "Fractura hidráulica en ventana shale oil" }
-  ];
+async function renderProveedoresV120(){
+  const { data: ds, source } = await getDatasetV124('proveedores');
+  const meta = ds.meta || {};
+  const provs = Array.isArray(ds.proveedores) ? ds.proveedores : [];
+  if(!provs.length) return;
 
   const objA = provs.find(x => x.proveedor === provSelA_V120) || provs[0];
-  const objB = provs.find(x => x.proveedor === provSelB_V120) || provs[3];
+  const objB = provs.find(x => x.proveedor === provSelB_V120) || provs[Math.min(1, provs.length-1)];
   const valA = Number(objA[provMetric_V120]) || 0;
   const valB = Number(objB[provMetric_V120]) || 0;
   const maxAB = Math.max(valA, valB, 1);
@@ -6495,9 +6572,9 @@ function renderProveedoresV120(){
       const v = Number(p[provMetric_V120]) || 0;
       const pct = Math.max(5, (v / maxV) * 100);
       return `<div class="bar-item" style="margin-bottom:9px">
-        <div class="bar-top"><b>${idx+1}.° ${badgeV120(p.proveedor)}</b><span style="color:${p.color}">${formatNum(v)}</span></div>
-        <div class="bar-sub">${esc(p.esp)}</div>
-        <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${p.color}"></div></div>
+        <div class="bar-top"><b>${idx+1}.° ${badgeV120(p.proveedor)}</b><span style="color:${p.color||'#29c7d9'}}">${formatNum(v)}</span></div>
+        <div class="bar-sub">${esc(p.esp||'')}</div>
+        <div class="bar-track" style="height:8px"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${p.color||'#29c7d9'}"></div></div>
       </div>`;
     }).join('');
   })();
@@ -6515,26 +6592,26 @@ function renderProveedoresV120(){
         <div class="stat-title"><b>DUELO DIRECTO · A VS B</b><span>COMPARATIVA</span></div>
         <div class="filters" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
           <div>
-            <div style="font-size:9px;font-weight:800;color:${objA.color};margin-bottom:4px">PROVEEDOR A</div>
+            <div style="font-size:9px;font-weight:800;color:${objA.color||'#29c7d9'};margin-bottom:4px">PROVEEDOR A</div>
             <select onchange="provSelA_V120=this.value;renderProveedoresV120()">${optsA}</select>
           </div>
           <div>
-            <div style="font-size:9px;font-weight:800;color:${objB.color};margin-bottom:4px">PROVEEDOR B</div>
+            <div style="font-size:9px;font-weight:800;color:${objB.color||'#f4b544'};margin-bottom:4px">PROVEEDOR B</div>
             <select onchange="provSelB_V120=this.value;renderProveedoresV120()">${optsB}</select>
           </div>
         </div>
         <div class="metrics" style="grid-template-columns:1fr 1fr;gap:10px">
-          <div class="metric" style="border-color:${objA.color}">
+          <div class="metric" style="border-color:${objA.color||'#29c7d9'}">
             <span>A · ${esc(objA.proveedor)}</span>
-            <strong style="color:${objA.color};font-size:16px">${formatNum(valA)}</strong>
-            <small>${objA.rigs_activos} rigs · ${objA.sets_fractura} sets · ${objA.etapas_mes} etapas</small>
-            <div class="bar-track" style="margin-top:7px;height:8px"><div class="bar-fill" style="width:${((valA/maxAB)*100).toFixed(1)}%;background:${objA.color}"></div></div>
+            <strong style="color:${objA.color||'#29c7d9'};font-size:16px">${formatNum(valA)}</strong>
+            <small>${objA.rigs_activos}} rigs · ${objA.sets_fractura} sets · ${objA.etapas_mes} etapas</small>
+            <div class="bar-track" style="margin-top:7px;height:8px"><div class="bar-fill" style="width:${((valA/maxAB)*100).toFixed(1)}%;background:${objA.color||'#29c7d9'}"></div></div>
           </div>
-          <div class="metric" style="border-color:${objB.color}">
+          <div class="metric" style="border-color:${objB.color||'#f4b544'}">
             <span>B · ${esc(objB.proveedor)}</span>
-            <strong style="color:${objB.color};font-size:16px">${formatNum(valB)}</strong>
+            <strong style="color:${objB.color||'#f4b544'};font-size:16px">${formatNum(valB)}</strong>
             <small>${objB.rigs_activos} rigs · ${objB.sets_fractura} sets · ${objB.etapas_mes} etapas</small>
-            <div class="bar-track" style="margin-top:7px;height:8px"><div class="bar-fill" style="width:${((valB/maxAB)*100).toFixed(1)}%;background:${objB.color}"></div></div>
+            <div class="bar-track" style="margin-top:7px;height:8px"><div class="bar-fill" style="width:${((valB/maxAB)*100).toFixed(1)}%;background:${objB.color||'#f4b544'}"></div></div>
           </div>
         </div>
       </div>
@@ -6547,9 +6624,275 @@ function renderProveedoresV120(){
 
   abrirVentanaOperativaV120(
     'CUENCA NEUQUINA · PROVEEDORES / RIGS',
-    'Comparador multicolor de proveedores, torres (rigs) y sets de fractura',
-    html
+    `Período: ${meta.periodo || '—'} · Fuente: ${meta.fuente || '—'} · Origen: ${source}`,
+    html,
+    `PERÍODO ${meta.periodo || ''}`
   );
+}
+
+// === PANEL ADMINISTRATIVO DE ACTUALIZACIÓN DE DATOS (SIN TOCAR CÓDIGO) ===
+let adminDatasetKeyV124 = 'fracturas';
+
+async function openDataManagerModal(keyOpt){
+  if(keyOpt) adminDatasetKeyV124 = keyOpt;
+  current = 'adminDatasets';
+  const { data: ds, source } = await getDatasetV124(adminDatasetKeyV124);
+  const fileName = DATASET_FILES_V124[adminDatasetKeyV124] || 'datos.json';
+
+  const tabs = [
+    ['fracturas', 'FRACTURAS VM'],
+    ['economia', 'ECONOMÍA VM'],
+    ['perforacion', 'PERFORACIÓN & SESCO'],
+    ['proveedores', 'PROVEEDORES / RIGS']
+  ].map(([k, lbl]) => `<button type="button" class="${adminDatasetKeyV124===k?'active':''}" onclick="openDataManagerModal('${k}')">${lbl}</button>`).join('');
+
+  const quickFieldsHtml = (() => {
+    const m = ds.meta || {};
+    if(adminDatasetKeyV124 === 'economia'){
+      return `
+        <div class="filters" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px">
+          <div><div style="font-size:9px;color:var(--mut);margin-bottom:3px">PERÍODO (AAAA-MM)</div><input id="admMetaPeriodo" value="${esc(m.periodo||'')}"></div>
+          <div><div style="font-size:9px;color:var(--mut);margin-bottom:3px">MEDANITO (USD/bbl)</div><input id="admEcoMed" type="number" step="0.01" value="${esc(m.medanito_usd_bbl||75.4)}"></div>
+          <div><div style="font-size:9px;color:var(--mut);margin-bottom:3px">BRENT (USD/bbl)</div><input id="admEcoBrent" type="number" step="0.01" value="${esc(m.brent_usd_bbl||74.1)}"></div>
+          <div><div style="font-size:9px;color:var(--mut);margin-bottom:3px">GAS BOCA POZO (USD/MMBTU)</div><input id="admEcoGas" type="number" step="0.01" value="${esc(m.gas_usd_mmbtu||3.25)}"></div>
+          <div><div style="font-size:9px;color:var(--mut);margin-bottom:3px">REGALÍAS NQN (M USD)</div><input id="admEcoReg" type="number" step="0.1" value="${esc(m.regalias_nqn_musd||187)}"></div>
+          <div><div style="font-size:9px;color:var(--mut);margin-bottom:3px">BALANZA ENERGÉTICA (M USD)</div><input id="admEcoBal" type="number" step="1" value="${esc(m.balanza_energetica_musd||953)}"></div>
+        </div>
+        <button type="button" class="back-btn" style="border-color:var(--g);color:var(--g);margin-bottom:10px" onclick="applyQuickEconomyFormV124()">APLICAR KPIs AL JSON</button>
+      `;
+    }
+    return `
+      <div class="filters" style="grid-template-columns:1fr 2fr;gap:8px;margin-bottom:10px">
+        <div><div style="font-size:9px;color:var(--mut);margin-bottom:3px">PERÍODO (AAAA-MM)</div><input id="admMetaPeriodo" value="${esc(m.periodo||'')}"></div>
+        <div><div style="font-size:9px;color:var(--mut);margin-bottom:3px">FUENTE OFICIAL</div><input id="admMetaFuente" value="${esc(m.fuente||'')}"></div>
+      </div>
+      <button type="button" class="back-btn" style="border-color:var(--g);color:var(--g);margin-bottom:10px" onclick="applyQuickMetaFormV124()">ACTUALIZAR METADATOS EN JSON</button>
+    `;
+  })();
+
+  const html = `
+    <div class="stats-toolbar">
+      <div class="stats-cuencas">${tabs}</div>
+      <div style="font-size:10px;color:var(--a);font-family:Consolas,monospace">ARCHIVO: <b>${esc(fileName)}</b> · ORIGEN ACTUAL: <b>${esc(source)}</b></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start">
+      <div class="stats-panel" style="margin-top:0">
+        <div class="stat-title"><b>1. EDICIÓN RÁPIDA &amp; CARGA DE ARCHIVO (.JSON / .CSV)</b><span>SIN PROGRAMAR</span></div>
+        ${quickFieldsHtml}
+        <div class="prod" style="margin-top:8px">
+          <div class="prod-head"><b>IMPORTAR ARCHIVO ACTUALIZADO</b><span>.JSON O .CSV</span></div>
+          <p class="prod-foot" style="margin-top:0">Subí un archivo <b>.json</b> con la estructura del módulo o un <b>.csv</b> con columnas (ej: <code>empresa,etapas,operadora</code> o <code>proveedor,rigs_activos,sets_fractura,etapas_mes</code>).</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <label class="back-btn" style="cursor:pointer;border-color:var(--c);color:var(--c)">
+              📂 SUBIR .JSON / .CSV
+              <input type="file" accept=".json,.csv,application/json,text/csv" style="display:none" onchange="handleDatasetFileUploadV124(this)">
+            </label>
+            <button type="button" class="back-btn" style="border-color:var(--a);color:var(--a)" onclick="exportCurrentAdminJsonV124()">⬇ DESCARGAR ${esc(fileName)}</button>
+            <button type="button" class="back-btn" onclick="resetAdminDatasetV124()">↺ RESTAURAR BASE</button>
+          </div>
+        </div>
+        <div class="prod" style="margin-top:10px">
+          <div class="prod-head"><b>2. PUBLICACIÓN PARA TODOS LOS CLIENTES</b><span>GITHUB PAGES / CLOUDFLARE</span></div>
+          <div class="prod-foot" style="margin-top:0">
+            • <b>Vista previa inmediata:</b> Al guardar acá, los cambios ya se ven en toda la plataforma.<br>
+            • <b>Publicación global:</b> Descargá <b>${esc(fileName)}</b> y reemplazalo en la carpeta raíz de tu repositorio junto a <code>index.html</code>.
+          </div>
+        </div>
+      </div>
+      <div class="stats-panel" style="margin-top:0">
+        <div class="stat-title"><b>EDITOR JSON ESTRUCTURADO</b><span>VALIDACIÓN AUTOMÁTICA</span></div>
+        <textarea id="admJsonEditor" style="width:100%;height:340px;background:#050c12;color:#bffbd8;border:1px solid #22384d;border-radius:6px;padding:10px;font-family:Consolas,monospace;font-size:11px;line-height:1.4;resize:vertical">${esc(JSON.stringify(ds, null, 2))}</textarea>
+        <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap">
+          <span id="admStatusMsg" style="font-size:10px;color:var(--mut)">Editá los números y presioná Guardar y Aplicar.</span>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="back-btn" style="border-color:var(--g);color:var(--g)" onclick="saveAdminJsonEditorV124()">✔ GUARDAR Y APLICAR</button>
+            <button type="button" class="back-btn" style="border-color:var(--c);color:var(--c)" onclick="previewAdminModuleV124()">👁 VER MÓDULO</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const modalEl = document.getElementById('modal');
+  const bodyEl = document.getElementById('modalBody');
+  const titleEl = document.getElementById('title');
+  const layerEl = document.getElementById('layer');
+  const detailEl = document.getElementById('detail');
+  const filterCardEl = document.getElementById('filterCard');
+  const localCardEl = document.getElementById('localCortesCard');
+  const detailCardEl = detailEl ? detailEl.closest('section.card') : null;
+
+  if(filterCardEl) filterCardEl.style.display = 'none';
+  if(localCardEl) localCardEl.style.display = 'none';
+  if(detailCardEl) detailCardEl.style.display = '';
+  if(bodyEl) bodyEl.classList.add('stats-mode');
+  if(titleEl) titleEl.textContent = 'GESTIÓN Y ACTUALIZACIÓN DE DATOS · TERRITORIA ENERGY';
+  if(layerEl) layerEl.textContent = 'ADMIN JSON / CSV';
+  if(detailEl) detailEl.innerHTML = html;
+  if(modalEl){
+    modalEl.style.display = '';
+    modalEl.classList.add('open');
+  }
+}
+
+function applyQuickMetaFormV124(){
+  const ta = document.getElementById('admJsonEditor');
+  if(!ta) return;
+  try{
+    const obj = JSON.parse(ta.value);
+    obj.meta = obj.meta || {};
+    const pEl = document.getElementById('admMetaPeriodo');
+    const fEl = document.getElementById('admMetaFuente');
+    if(pEl) obj.meta.periodo = pEl.value.trim();
+    if(fEl) obj.meta.fuente = fEl.value.trim();
+    obj.meta.actualizado = new Date().toISOString().slice(0,10);
+    ta.value = JSON.stringify(obj, null, 2);
+    saveAdminJsonEditorV124();
+  }catch(e){
+    const st = document.getElementById('admStatusMsg');
+    if(st) st.innerHTML = '<span class="err">JSON inválido: ' + esc(e.message) + '</span>';
+  }
+}
+
+function applyQuickEconomyFormV124(){
+  const ta = document.getElementById('admJsonEditor');
+  if(!ta) return;
+  try{
+    const obj = JSON.parse(ta.value);
+    obj.meta = obj.meta || {};
+    obj.netback = obj.netback || {};
+    obj.meta.periodo = document.getElementById('admMetaPeriodo')?.value.trim() || obj.meta.periodo;
+    obj.meta.medanito_usd_bbl = Number(document.getElementById('admEcoMed')?.value) || obj.meta.medanito_usd_bbl;
+    obj.meta.brent_usd_bbl = Number(document.getElementById('admEcoBrent')?.value) || obj.meta.brent_usd_bbl;
+    obj.meta.gas_usd_mmbtu = Number(document.getElementById('admEcoGas')?.value) || obj.meta.gas_usd_mmbtu;
+    obj.meta.regalias_nqn_musd = Number(document.getElementById('admEcoReg')?.value) || obj.meta.regalias_nqn_musd;
+    obj.meta.balanza_energetica_musd = Number(document.getElementById('admEcoBal')?.value) || obj.meta.balanza_energetica_musd;
+    obj.netback.precio_realizado = obj.meta.medanito_usd_bbl;
+    obj.netback.regalias_usd = Number((obj.meta.medanito_usd_bbl * ((obj.netback.regalias_pct||12)/100)).toFixed(2));
+    obj.meta.actualizado = new Date().toISOString().slice(0,10);
+    ta.value = JSON.stringify(obj, null, 2);
+    saveAdminJsonEditorV124();
+  }catch(e){
+    const st = document.getElementById('admStatusMsg');
+    if(st) st.innerHTML = '<span class="err">Error: ' + esc(e.message) + '</span>';
+  }
+}
+
+function saveAdminJsonEditorV124(){
+  const ta = document.getElementById('admJsonEditor');
+  const st = document.getElementById('admStatusMsg');
+  if(!ta) return;
+  try{
+    const parsed = JSON.parse(ta.value);
+    saveDatasetOverrideV124(adminDatasetKeyV124, parsed);
+    if(st) st.innerHTML = '<span style="color:var(--g)">✔ Guardado y aplicado en vivo.</span>';
+  }catch(e){
+    if(st) st.innerHTML = '<span class="err">Error de sintaxis JSON: ' + esc(e.message) + '</span>';
+  }
+}
+
+function exportCurrentAdminJsonV124(){
+  const ta = document.getElementById('admJsonEditor');
+  if(!ta) return;
+  try{
+    const parsed = JSON.parse(ta.value);
+    downloadJsonFileV124(DATASET_FILES_V124[adminDatasetKeyV124] || 'datos.json', parsed);
+  }catch(e){
+    alert('El JSON tiene un error de formato: ' + e.message);
+  }
+}
+
+async function resetAdminDatasetV124(){
+  resetDatasetOverrideV124(adminDatasetKeyV124);
+  await openDataManagerModal(adminDatasetKeyV124);
+}
+
+async function previewAdminModuleV124(){
+  saveAdminJsonEditorV124();
+  if(adminDatasetKeyV124 === 'fracturas') return openFracturasNeuquina();
+  if(adminDatasetKeyV124 === 'economia') return openEconomiaNeuquina();
+  if(adminDatasetKeyV124 === 'perforacion') return openPerforacionSescoNeuquina();
+  if(adminDatasetKeyV124 === 'proveedores') return openProveedoresRigsNeuquina();
+}
+
+async function handleDatasetFileUploadV124(inputEl){
+  const file = inputEl?.files?.[0];
+  if(!file) return;
+  const st = document.getElementById('admStatusMsg');
+  try{
+    const text = await file.text();
+    if(file.name.toLowerCase().endsWith('.json')){
+      const parsed = JSON.parse(text);
+      saveDatasetOverrideV124(adminDatasetKeyV124, parsed);
+      await openDataManagerModal(adminDatasetKeyV124);
+      return;
+    }
+    const lines = text.split(/\r?\n/).filter(x => x.trim());
+    if(lines.length < 2) throw Error('El CSV está vacío.');
+    const sep = lines[0].includes(';') ? ';' : ',';
+    const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
+    const rows = lines.slice(1).map(l => {
+      const cols = l.split(sep);
+      const o = {};
+      headers.forEach((h, idx) => o[h] = (cols[idx]||'').trim());
+      return o;
+    });
+    const { data: baseObj } = await getDatasetV124(adminDatasetKeyV124);
+    const updated = JSON.parse(JSON.stringify(baseObj));
+    updated.meta = updated.meta || {};
+    updated.meta.actualizado = new Date().toISOString().slice(0,10);
+    updated.meta.fuente = 'CSV importado: ' + file.name;
+
+    if(adminDatasetKeyV124 === 'fracturas'){
+      const mapSrv = new Map();
+      const palette = ['#ff5e68','#29c7d9','#58e6e0','#31d67b','#f4b544','#a78bfa'];
+      rows.forEach(r => {
+        const srv = r.empresa || r.servicio || r.proveedor;
+        const op = r.operadora || r.cliente || 'YPF';
+        const et = Number(r.etapas || r.valor || 0);
+        if(!srv || et <= 0) return;
+        if(!mapSrv.has(srv)) mapSrv.set(srv, { empresa: srv, etapas: 0, color: palette[mapSrv.size % palette.length], detalle: r.detalle || '', ops: {} });
+        const item = mapSrv.get(srv);
+        item.etapas += et;
+        item.ops[op] = (item.ops[op] || 0) + et;
+      });
+      if(mapSrv.size) updated.servicios = [...mapSrv.values()];
+    } else if(adminDatasetKeyV124 === 'proveedores'){
+      const palette = ['#ff5e68','#29c7d9','#58e6e0','#a78bfa','#31d67b','#f4b544'];
+      updated.proveedores = rows.filter(r => r.proveedor || r.empresa).map((r, i) => ({
+        proveedor: r.proveedor || r.empresa,
+        color: r.color || palette[i % palette.length],
+        rigs_activos: Number(r.rigs_activos || r.rigs || 0),
+        sets_fractura: Number(r.sets_fractura || r.sets || 0),
+        etapas_mes: Number(r.etapas_mes || r.etapas || 0),
+        esp: r.esp || r.especialidad || ''
+      }));
+    } else if(adminDatasetKeyV124 === 'economia'){
+      const palette = ['#29c7d9','#f4b544','#31d67b','#a78bfa'];
+      updated.operadoras = rows.filter(r => r.empresa || r.operadora).map((r, i) => ({
+        empresa: r.empresa || r.operadora,
+        capex: Number(r.capex || 0),
+        reg: Number(r.reg || r.regalias || 0),
+        lift: Number(r.lift || r.lifting || 0),
+        col: r.col || palette[i % palette.length],
+        proy: r.proy || r.proyectos || ''
+      }));
+    } else if(adminDatasetKeyV124 === 'perforacion'){
+      const palette = ['#29c7d9','#31d67b','#f4b544','#a78bfa'];
+      updated.operadoras = rows.filter(r => r.empresa || r.operadora).map((r, i) => ({
+        empresa: r.empresa || r.operadora,
+        activos: Number(r.activos || 0),
+        horiz: Number(r.horiz || r.horizontales || 0),
+        rama: Number(r.rama || 0),
+        iny: Number(r.iny || r.agua_inyectada || 0),
+        col: r.col || palette[i % palette.length]
+      }));
+    }
+    saveDatasetOverrideV124(adminDatasetKeyV124, updated);
+    await openDataManagerModal(adminDatasetKeyV124);
+  }catch(e){
+    if(st) st.innerHTML = '<span class="err">Error importando archivo: ' + esc(e.message) + '</span>';
+  }
 }
 </script>
 </html>

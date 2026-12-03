@@ -1,0 +1,57 @@
+{
+  "meta": {
+    "periodo": "2026-11",
+    "fuente": "Relevamiento Equipos de Torre & Sets VM · Cuenca Neuquina",
+    "actualizado": "2026-12-01"
+  },
+  "proveedores": [
+    {
+      "proveedor": "Halliburton",
+      "color": "#ff5e68",
+      "rigs_activos": 9,
+      "sets_fractura": 6,
+      "etapas_mes": 1477,
+      "esp": "Estimulación hidráulica masiva, wireline y cementación"
+    },
+    {
+      "proveedor": "SLB",
+      "color": "#29c7d9",
+      "rigs_activos": 6,
+      "sets_fractura": 3,
+      "etapas_mes": 408,
+      "esp": "Fractura hidráulica, direccional y servicios integrados"
+    },
+    {
+      "proveedor": "Tenaris",
+      "color": "#58e6e0",
+      "rigs_activos": 4,
+      "sets_fractura": 2,
+      "etapas_mes": 323,
+      "esp": "Estimulación hidráulica integrada y tubular OCTG"
+    },
+    {
+      "proveedor": "San Antonio",
+      "color": "#a78bfa",
+      "rigs_activos": 7,
+      "sets_fractura": 1,
+      "etapas_mes": 64,
+      "esp": "Equipos de torre (rigs), cementación, coiled tubing y estimulación"
+    },
+    {
+      "proveedor": "SPI",
+      "color": "#31d67b",
+      "rigs_activos": 3,
+      "sets_fractura": 1,
+      "etapas_mes": 100,
+      "esp": "Servicios integrados de fractura y estimulación"
+    },
+    {
+      "proveedor": "Calfrac",
+      "color": "#f4b544",
+      "rigs_activos": 3,
+      "sets_fractura": 1,
+      "etapas_mes": 95,
+      "esp": "Fractura hidráulica en ventana shale oil"
+    }
+  ]
+}

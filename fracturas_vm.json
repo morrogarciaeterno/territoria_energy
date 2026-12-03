@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "periodo": "2026-11",
+    "fuente": "NCS Multistage / Reporte Mensual Fracturas Vaca Muerta",
+    "actualizado": "2026-12-01",
+    "sets_activos": 15,
+    "arena_tn_etapa": 235,
+    "agua_m3_etapa": 1480,
+    "mix_oil_pct": 90,
+    "mix_gas_pct": 10,
+    "acumulado_anual_etapas": 24028
+  },
+  "servicios": [
+    {
+      "empresa": "Halliburton",
+      "etapas": 1477,
+      "color": "#ff5e68",
+      "detalle": "",
+      "ops": {
+        "YPF": 1209,
+        "Shell": 178,
+        "Pampa Energía": 90
+      }
+    },
+    {
+      "empresa": "SLB",
+      "etapas": 408,
+      "color": "#29c7d9",
+      "detalle": "",
+      "ops": {
+        "YPF": 231,
+        "Vista": 132,
+        "Pampa Energía": 45
+      }
+    },
+    {
+      "empresa": "Tenaris",
+      "etapas": 323,
+      "color": "#58e6e0",
+      "detalle": "",
+      "ops": {
+        "Tecpetrol": 239,
+        "TotalEnergies": 84
+      }
+    },
+    {
+      "empresa": "SPI",
+      "etapas": 100,
+      "color": "#31d67b",
+      "detalle": "",
+      "ops": {
+        "Pluspetrol": 100
+      }
+    },
+    {
+      "empresa": "Calfrac",
+      "etapas": 95,
+      "color": "#f4b544",
+      "detalle": "",
+      "ops": {
+        "Vista": 95
+      }
+    },
+    {
+      "empresa": "San Antonio",
+      "etapas": 64,
+      "color": "#a78bfa",
+      "detalle": "Estimulación hidráulica, cementación, coiled tubing y equipos de torre",
+      "ops": {
+        "YPF": 40,
+        "PAE": 24
+      }
+    }
+  ]
+}
