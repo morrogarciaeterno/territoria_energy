@@ -1,0 +1,36 @@
+{
+  "NEUQUINA": {
+    "periodo": { "label": "09/2026", "anio": 2026, "mes": 9, "dias": 30 },
+    "resumen_mes": {
+      "petroleo_mbbl_d": 714.089,
+      "petroleo_m3": 3406569.7,
+      "gas_miles_m3": 104.76,
+      "pozos_con_petroleo": 0
+    },
+    "comparacion_mes_anterior": {},
+    "serie_12m": [],
+    "ranking_areas_oil": [
+      { "area": "LOMA CAMPANA", "petroleo_mbbl_d": 91.967, "pozos_activos": 0 },
+      { "area": "LA AMARGA CHICA", "petroleo_mbbl_d": 83.864, "pozos_activos": 0 },
+      { "area": "BANDURRIA SUR", "petroleo_mbbl_d": 80.153, "pozos_activos": 0 },
+      { "area": "BAJADA DEL PALO OESTE", "petroleo_mbbl_d": 62.982, "pozos_activos": 0 },
+      { "area": "LA ANGOSTURA SUR I", "petroleo_mbbl_d": 50.636, "pozos_activos": 0 },
+      { "area": "BAJO DEL CHOIQUE - LA INVERNADA", "petroleo_mbbl_d": 46.79, "pozos_activos": 0 },
+      { "area": "LA CALERA", "petroleo_mbbl_d": 32.081, "pozos_activos": 0 },
+      { "area": "EL TRAPIAL ESTE", "petroleo_mbbl_d": 28.029, "pozos_activos": 0 },
+      { "area": "RINCÓN DE ARANDA", "petroleo_mbbl_d": 26.066, "pozos_activos": 0 }
+    ],
+    "ranking_areas_gas": [],
+    "ranking_empresas_oil": [
+      { "empresa": "YPF", "petroleo_mbbl_d": 306.62, "pozos_activos": 0 },
+      { "empresa": "PLUSPETROL", "petroleo_mbbl_d": 78.871, "pozos_activos": 0 },
+      { "empresa": "VISTA ENERGY", "petroleo_mbbl_d": 62.982, "pozos_activos": 0 },
+      { "empresa": "CHEVRON", "petroleo_mbbl_d": 28.029, "pozos_activos": 0 },
+      { "empresa": "PAMPA ENERGÍA", "petroleo_mbbl_d": 26.066, "pozos_activos": 0 }
+    ],
+    "ranking_empresas_gas": [],
+    "ranking_pozos_oil": [],
+    "ranking_pozos_gas": [],
+    "fuente_serie": "Repo · estadisticas_cap4.json (09/2026)"
+  }
+}
