@@ -3216,6 +3216,20 @@ async function cargarResumenMultiCuencaLocal(){
 async function construirEstadisticasAlternativas(){
   const localMulti = await cargarResumenMultiCuencaLocal();
   if(localMulti) return localMulti;
+  try{
+    const repoUrls=[
+      'https://raw.githubusercontent.com/morrogarciaeterno/territoria_energy/main/estadisticas_cap4.json?t='+Date.now(),
+      './estadisticas_cap4.json?t='+Date.now()
+    ];
+    for(const u of repoUrls){
+      const rRepo=await fetch(u,{cache:'no-store'});
+      if(!rRepo.ok)continue;
+      const jRepo=await rRepo.json();
+      const k=statsCuenca==='CUYANA'?'CUYANA':(statsCuenca==='NEUQUINA'?'NEUQUINA':(statsProvincia==='RIO NEGRO'?'RIONEGRO':'NEUQUINA'));
+      const entry=jRepo?.[k]||jRepo?.NEUQUINA||null;
+      if(entry&&entry.periodo&&entry.resumen_mes)return entry;
+    }
+  }catch(_){}
   const areasOil = [];
   const areasGas = [];
   const empOil = new Map();
@@ -6604,7 +6618,7 @@ async function renderProveedoresV120(){
           <div class="metric" style="border-color:${objA.color||'#29c7d9'}">
             <span>A · ${esc(objA.proveedor)}</span>
             <strong style="color:${objA.color||'#29c7d9'};font-size:16px">${formatNum(valA)}</strong>
-            <small>${objA.rigs_activos}} rigs · ${objA.sets_fractura} sets · ${objA.etapas_mes} etapas</small>
+            <small>${objA.rigs_activos} rigs · ${objA.sets_fractura} sets · ${objA.etapas_mes} etapas</small>
             <div class="bar-track" style="margin-top:7px;height:8px"><div class="bar-fill" style="width:${((valA/maxAB)*100).toFixed(1)}%;background:${objA.color||'#29c7d9'}"></div></div>
           </div>
           <div class="metric" style="border-color:${objB.color||'#f4b544'}">
