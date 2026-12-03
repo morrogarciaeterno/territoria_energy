@@ -1,6 +1,11 @@
 {
   "NEUQUINA": {
-    "periodo": { "label": "09/2026", "anio": 2026, "mes": 9, "dias": 30 },
+    "periodo": {
+      "label": "09/2026",
+      "anio": 2026,
+      "mes": 9,
+      "dias": 30
+    },
     "resumen_mes": {
       "petroleo_mbbl_d": 714.089,
       "petroleo_m3": 3406569.7,
@@ -10,27 +15,1641 @@
     "comparacion_mes_anterior": {},
     "serie_12m": [],
     "ranking_areas_oil": [
-      { "area": "LOMA CAMPANA", "petroleo_mbbl_d": 91.967, "pozos_activos": 0 },
-      { "area": "LA AMARGA CHICA", "petroleo_mbbl_d": 83.864, "pozos_activos": 0 },
-      { "area": "BANDURRIA SUR", "petroleo_mbbl_d": 80.153, "pozos_activos": 0 },
-      { "area": "BAJADA DEL PALO OESTE", "petroleo_mbbl_d": 62.982, "pozos_activos": 0 },
-      { "area": "LA ANGOSTURA SUR I", "petroleo_mbbl_d": 50.636, "pozos_activos": 0 },
-      { "area": "BAJO DEL CHOIQUE - LA INVERNADA", "petroleo_mbbl_d": 46.79, "pozos_activos": 0 },
-      { "area": "LA CALERA", "petroleo_mbbl_d": 32.081, "pozos_activos": 0 },
-      { "area": "EL TRAPIAL ESTE", "petroleo_mbbl_d": 28.029, "pozos_activos": 0 },
-      { "area": "RINCÓN DE ARANDA", "petroleo_mbbl_d": 26.066, "pozos_activos": 0 }
+      {
+        "area": "LOMA CAMPANA",
+        "petroleo_mbbl_d": 91.967,
+        "pozos_activos": 0
+      },
+      {
+        "area": "LA AMARGA CHICA",
+        "petroleo_mbbl_d": 83.864,
+        "pozos_activos": 0
+      },
+      {
+        "area": "BANDURRIA SUR",
+        "petroleo_mbbl_d": 80.153,
+        "pozos_activos": 0
+      },
+      {
+        "area": "BAJADA DEL PALO OESTE",
+        "petroleo_mbbl_d": 62.982,
+        "pozos_activos": 0
+      },
+      {
+        "area": "LA ANGOSTURA SUR I",
+        "petroleo_mbbl_d": 50.636,
+        "pozos_activos": 0
+      },
+      {
+        "area": "BAJO DEL CHOIQUE - LA INVERNADA",
+        "petroleo_mbbl_d": 46.79,
+        "pozos_activos": 0
+      },
+      {
+        "area": "LA CALERA",
+        "petroleo_mbbl_d": 32.081,
+        "pozos_activos": 0
+      },
+      {
+        "area": "EL TRAPIAL ESTE",
+        "petroleo_mbbl_d": 28.029,
+        "pozos_activos": 0
+      },
+      {
+        "area": "RINCÓN DE ARANDA",
+        "petroleo_mbbl_d": 26.066,
+        "pozos_activos": 0
+      }
     ],
     "ranking_areas_gas": [],
     "ranking_empresas_oil": [
-      { "empresa": "YPF", "petroleo_mbbl_d": 306.62, "pozos_activos": 0 },
-      { "empresa": "PLUSPETROL", "petroleo_mbbl_d": 78.871, "pozos_activos": 0 },
-      { "empresa": "VISTA ENERGY", "petroleo_mbbl_d": 62.982, "pozos_activos": 0 },
-      { "empresa": "CHEVRON", "petroleo_mbbl_d": 28.029, "pozos_activos": 0 },
-      { "empresa": "PAMPA ENERGÍA", "petroleo_mbbl_d": 26.066, "pozos_activos": 0 }
+      {
+        "empresa": "YPF",
+        "petroleo_mbbl_d": 306.62,
+        "pozos_activos": 0
+      },
+      {
+        "empresa": "PLUSPETROL",
+        "petroleo_mbbl_d": 78.871,
+        "pozos_activos": 0
+      },
+      {
+        "empresa": "VISTA ENERGY",
+        "petroleo_mbbl_d": 62.982,
+        "pozos_activos": 0
+      },
+      {
+        "empresa": "CHEVRON",
+        "petroleo_mbbl_d": 28.029,
+        "pozos_activos": 0
+      },
+      {
+        "empresa": "PAMPA ENERGÍA",
+        "petroleo_mbbl_d": 26.066,
+        "pozos_activos": 0
+      }
     ],
     "ranking_empresas_gas": [],
     "ranking_pozos_oil": [],
     "ranking_pozos_gas": [],
     "fuente_serie": "Repo · estadisticas_cap4.json (09/2026)"
+  },
+  "RIONEGRO": {
+    "ok": true,
+    "recurso": "Datos Argentina - CSV anual Capitulo IV",
+    "fecha_actualizacion": "2026-12-03T23:14:45.861525+00:00",
+    "filtros": {
+      "cuenca": null,
+      "provincia": "RIO NEGRO",
+      "formacion": null
+    },
+    "periodo": {
+      "anio": 2026,
+      "mes": 10,
+      "label": "10/2026",
+      "dias": 31
+    },
+    "resumen_mes": {
+      "petroleo_m3": 92191.22,
+      "petroleo_mbbl_d": 18.71,
+      "gas_miles_m3": 49103.83,
+      "pozos_con_petroleo": 1198,
+      "pozos_con_gas": 1170
+    },
+    "comparacion_mes_anterior": {
+      "periodo_anterior": "09/2026",
+      "diferencia_pet_m3": -5221.98,
+      "diferencia_mbbl_d": -1.72,
+      "pct_pet": -5.36,
+      "pct_mbbl_d": -8.41,
+      "diferencia_gas_miles_m3": -18133.92,
+      "pct_gas": -26.97
+    },
+    "ranking_areas_oil": [
+      {
+        "area": "SEÑAL PICADA - PUNTA BARDA",
+        "petroleo_m3": 17919.25,
+        "petroleo_mbbl_d": 3.64,
+        "gas_miles_m3": 400.86,
+        "pozos_activos": 773,
+        "coords": []
+      },
+      {
+        "area": "CONFLUENCIA NORTE",
+        "petroleo_m3": 13214.95,
+        "petroleo_mbbl_d": 2.68,
+        "gas_miles_m3": 466.9,
+        "pozos_activos": 4,
+        "coords": []
+      },
+      {
+        "area": "ENTRE LOMAS",
+        "petroleo_m3": 9464.61,
+        "petroleo_mbbl_d": 1.92,
+        "gas_miles_m3": 5286.46,
+        "pozos_activos": 595,
+        "coords": []
+      },
+      {
+        "area": "CONFLUENCIA SUR",
+        "petroleo_m3": 8093.34,
+        "petroleo_mbbl_d": 1.64,
+        "gas_miles_m3": 324.37,
+        "pozos_activos": 4,
+        "coords": []
+      },
+      {
+        "area": "JAGÜEL DE LOS MACHOS RN",
+        "petroleo_m3": 7957.67,
+        "petroleo_mbbl_d": 1.61,
+        "gas_miles_m3": 2033.57,
+        "pozos_activos": 222,
+        "coords": []
+      },
+      {
+        "area": "25 DE MAYO - MEDANITO SUD ESTE RN",
+        "petroleo_m3": 7949.18,
+        "petroleo_mbbl_d": 1.61,
+        "gas_miles_m3": 2316.68,
+        "pozos_activos": 370,
+        "coords": []
+      },
+      {
+        "area": "LOMA NEGRA",
+        "petroleo_m3": 5312.25,
+        "petroleo_mbbl_d": 1.08,
+        "gas_miles_m3": 10253.58,
+        "pozos_activos": 150,
+        "coords": []
+      },
+      {
+        "area": "EL MEDANITO",
+        "petroleo_m3": 4948.59,
+        "petroleo_mbbl_d": 1,
+        "gas_miles_m3": 1867.98,
+        "pozos_activos": 516,
+        "coords": []
+      },
+      {
+        "area": "AGUA SALADA",
+        "petroleo_m3": 3638.66,
+        "petroleo_mbbl_d": 0.74,
+        "gas_miles_m3": 12433.38,
+        "pozos_activos": 157,
+        "coords": []
+      },
+      {
+        "area": "CENTRO ESTE",
+        "petroleo_m3": 2252.37,
+        "petroleo_mbbl_d": 0.46,
+        "gas_miles_m3": 353.67,
+        "pozos_activos": 132,
+        "coords": []
+      },
+      {
+        "area": "LA YESERA",
+        "petroleo_m3": 2226.27,
+        "petroleo_mbbl_d": 0.45,
+        "gas_miles_m3": 1585.05,
+        "pozos_activos": 8,
+        "coords": []
+      },
+      {
+        "area": "BAJO DEL PICHE",
+        "petroleo_m3": 2042.82,
+        "petroleo_mbbl_d": 0.41,
+        "gas_miles_m3": 297.54,
+        "pozos_activos": 77,
+        "coords": []
+      },
+      {
+        "area": "EL SANTIAGUEÑO",
+        "petroleo_m3": 1975.22,
+        "petroleo_mbbl_d": 0.4,
+        "gas_miles_m3": 1198.21,
+        "pozos_activos": 148,
+        "coords": []
+      },
+      {
+        "area": "CATRIEL OESTE",
+        "petroleo_m3": 1096.11,
+        "petroleo_mbbl_d": 0.22,
+        "gas_miles_m3": 61.83,
+        "pozos_activos": 242,
+        "coords": []
+      },
+      {
+        "area": "PUESTO ZUÑIGA",
+        "petroleo_m3": 954.76,
+        "petroleo_mbbl_d": 0.19,
+        "gas_miles_m3": 7946.77,
+        "pozos_activos": 8,
+        "coords": []
+      },
+      {
+        "area": "RINCONADA PUESTO MORALES RN",
+        "petroleo_m3": 838.34,
+        "petroleo_mbbl_d": 0.17,
+        "gas_miles_m3": 702.4,
+        "pozos_activos": 133,
+        "coords": []
+      },
+      {
+        "area": "LOS CALDENES",
+        "petroleo_m3": 737.98,
+        "petroleo_mbbl_d": 0.15,
+        "gas_miles_m3": 411.25,
+        "pozos_activos": 21,
+        "coords": []
+      },
+      {
+        "area": "CHARCO DEL PALENQUE",
+        "petroleo_m3": 718.44,
+        "petroleo_mbbl_d": 0.15,
+        "gas_miles_m3": 51.73,
+        "pozos_activos": 42,
+        "coords": []
+      },
+      {
+        "area": "CATRIEL VIEJO",
+        "petroleo_m3": 265.78,
+        "petroleo_mbbl_d": 0.05,
+        "gas_miles_m3": 11.99,
+        "pozos_activos": 42,
+        "coords": []
+      },
+      {
+        "area": "RIO NEUQUEN",
+        "petroleo_m3": 246.23,
+        "petroleo_mbbl_d": 0.05,
+        "gas_miles_m3": 870.49,
+        "pozos_activos": 63,
+        "coords": []
+      },
+      {
+        "area": "MEDIANERA",
+        "petroleo_m3": 221.23,
+        "petroleo_mbbl_d": 0.04,
+        "gas_miles_m3": 58.48,
+        "pozos_activos": 122,
+        "coords": []
+      },
+      {
+        "area": "PUESTO MORALES ESTE",
+        "petroleo_m3": 90.51,
+        "petroleo_mbbl_d": 0.02,
+        "gas_miles_m3": 6.2,
+        "pozos_activos": 4,
+        "coords": []
+      },
+      {
+        "area": "BARRANCA DE LOS LOROS",
+        "petroleo_m3": 24.8,
+        "petroleo_mbbl_d": 0.01,
+        "gas_miles_m3": 0,
+        "pozos_activos": 179,
+        "coords": []
+      },
+      {
+        "area": "JARILLA QUEMADA",
+        "petroleo_m3": 1.86,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 164.43,
+        "pozos_activos": 6,
+        "coords": []
+      },
+      {
+        "area": "LOMA MONTOSA OESTE",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 6,
+        "coords": []
+      },
+      {
+        "area": "LOMA GUADALOSA",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 5,
+        "coords": []
+      },
+      {
+        "area": "VACA MAHUIDA",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 21,
+        "coords": []
+      },
+      {
+        "area": "CINCO SALTOS NORTE",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 2,
+        "coords": []
+      }
+    ],
+    "ranking_areas_gas": [
+      {
+        "area": "AGUA SALADA",
+        "petroleo_m3": 3638.66,
+        "petroleo_mbbl_d": 0.74,
+        "gas_miles_m3": 12433.38,
+        "pozos_activos": 157,
+        "coords": []
+      },
+      {
+        "area": "LOMA NEGRA",
+        "petroleo_m3": 5312.25,
+        "petroleo_mbbl_d": 1.08,
+        "gas_miles_m3": 10253.58,
+        "pozos_activos": 150,
+        "coords": []
+      },
+      {
+        "area": "PUESTO ZUÑIGA",
+        "petroleo_m3": 954.76,
+        "petroleo_mbbl_d": 0.19,
+        "gas_miles_m3": 7946.77,
+        "pozos_activos": 8,
+        "coords": []
+      },
+      {
+        "area": "ENTRE LOMAS",
+        "petroleo_m3": 9464.61,
+        "petroleo_mbbl_d": 1.92,
+        "gas_miles_m3": 5286.46,
+        "pozos_activos": 595,
+        "coords": []
+      },
+      {
+        "area": "25 DE MAYO - MEDANITO SUD ESTE RN",
+        "petroleo_m3": 7949.18,
+        "petroleo_mbbl_d": 1.61,
+        "gas_miles_m3": 2316.68,
+        "pozos_activos": 370,
+        "coords": []
+      },
+      {
+        "area": "JAGÜEL DE LOS MACHOS RN",
+        "petroleo_m3": 7957.67,
+        "petroleo_mbbl_d": 1.61,
+        "gas_miles_m3": 2033.57,
+        "pozos_activos": 222,
+        "coords": []
+      },
+      {
+        "area": "EL MEDANITO",
+        "petroleo_m3": 4948.59,
+        "petroleo_mbbl_d": 1,
+        "gas_miles_m3": 1867.98,
+        "pozos_activos": 516,
+        "coords": []
+      },
+      {
+        "area": "LA YESERA",
+        "petroleo_m3": 2226.27,
+        "petroleo_mbbl_d": 0.45,
+        "gas_miles_m3": 1585.05,
+        "pozos_activos": 8,
+        "coords": []
+      },
+      {
+        "area": "EL SANTIAGUEÑO",
+        "petroleo_m3": 1975.22,
+        "petroleo_mbbl_d": 0.4,
+        "gas_miles_m3": 1198.21,
+        "pozos_activos": 148,
+        "coords": []
+      },
+      {
+        "area": "RIO NEUQUEN",
+        "petroleo_m3": 246.23,
+        "petroleo_mbbl_d": 0.05,
+        "gas_miles_m3": 870.49,
+        "pozos_activos": 63,
+        "coords": []
+      },
+      {
+        "area": "RINCONADA PUESTO MORALES RN",
+        "petroleo_m3": 838.34,
+        "petroleo_mbbl_d": 0.17,
+        "gas_miles_m3": 702.4,
+        "pozos_activos": 133,
+        "coords": []
+      },
+      {
+        "area": "CONFLUENCIA NORTE",
+        "petroleo_m3": 13214.95,
+        "petroleo_mbbl_d": 2.68,
+        "gas_miles_m3": 466.9,
+        "pozos_activos": 4,
+        "coords": []
+      },
+      {
+        "area": "LOS CALDENES",
+        "petroleo_m3": 737.98,
+        "petroleo_mbbl_d": 0.15,
+        "gas_miles_m3": 411.25,
+        "pozos_activos": 21,
+        "coords": []
+      },
+      {
+        "area": "SEÑAL PICADA - PUNTA BARDA",
+        "petroleo_m3": 17919.25,
+        "petroleo_mbbl_d": 3.64,
+        "gas_miles_m3": 400.86,
+        "pozos_activos": 773,
+        "coords": []
+      },
+      {
+        "area": "CENTRO ESTE",
+        "petroleo_m3": 2252.37,
+        "petroleo_mbbl_d": 0.46,
+        "gas_miles_m3": 353.67,
+        "pozos_activos": 132,
+        "coords": []
+      },
+      {
+        "area": "CONFLUENCIA SUR",
+        "petroleo_m3": 8093.34,
+        "petroleo_mbbl_d": 1.64,
+        "gas_miles_m3": 324.37,
+        "pozos_activos": 4,
+        "coords": []
+      },
+      {
+        "area": "BAJO DEL PICHE",
+        "petroleo_m3": 2042.82,
+        "petroleo_mbbl_d": 0.41,
+        "gas_miles_m3": 297.54,
+        "pozos_activos": 77,
+        "coords": []
+      },
+      {
+        "area": "JARILLA QUEMADA",
+        "petroleo_m3": 1.86,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 164.43,
+        "pozos_activos": 6,
+        "coords": []
+      },
+      {
+        "area": "CATRIEL OESTE",
+        "petroleo_m3": 1096.11,
+        "petroleo_mbbl_d": 0.22,
+        "gas_miles_m3": 61.83,
+        "pozos_activos": 242,
+        "coords": []
+      },
+      {
+        "area": "MEDIANERA",
+        "petroleo_m3": 221.23,
+        "petroleo_mbbl_d": 0.04,
+        "gas_miles_m3": 58.48,
+        "pozos_activos": 122,
+        "coords": []
+      },
+      {
+        "area": "CHARCO DEL PALENQUE",
+        "petroleo_m3": 718.44,
+        "petroleo_mbbl_d": 0.15,
+        "gas_miles_m3": 51.73,
+        "pozos_activos": 42,
+        "coords": []
+      },
+      {
+        "area": "CATRIEL VIEJO",
+        "petroleo_m3": 265.78,
+        "petroleo_mbbl_d": 0.05,
+        "gas_miles_m3": 11.99,
+        "pozos_activos": 42,
+        "coords": []
+      },
+      {
+        "area": "PUESTO MORALES ESTE",
+        "petroleo_m3": 90.51,
+        "petroleo_mbbl_d": 0.02,
+        "gas_miles_m3": 6.2,
+        "pozos_activos": 4,
+        "coords": []
+      },
+      {
+        "area": "LOMA MONTOSA OESTE",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 6,
+        "coords": []
+      },
+      {
+        "area": "BARRANCA DE LOS LOROS",
+        "petroleo_m3": 24.8,
+        "petroleo_mbbl_d": 0.01,
+        "gas_miles_m3": 0,
+        "pozos_activos": 179,
+        "coords": []
+      },
+      {
+        "area": "LOMA GUADALOSA",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 5,
+        "coords": []
+      },
+      {
+        "area": "VACA MAHUIDA",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 21,
+        "coords": []
+      },
+      {
+        "area": "CINCO SALTOS NORTE",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 2,
+        "coords": []
+      }
+    ],
+    "ranking_empresas_oil": [
+      {
+        "empresa": "TANGO ENERGY ARGENTINA S.A.",
+        "petroleo_m3": 27453.64,
+        "petroleo_mbbl_d": 5.57,
+        "gas_miles_m3": 9926.69,
+        "pozos_activos": 1519
+      },
+      {
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "petroleo_m3": 21308.29,
+        "petroleo_mbbl_d": 4.32,
+        "gas_miles_m3": 791.27,
+        "pozos_activos": 8
+      },
+      {
+        "empresa": "YPF S.A.",
+        "petroleo_m3": 18903.46,
+        "petroleo_mbbl_d": 3.84,
+        "gas_miles_m3": 1682.6,
+        "pozos_activos": 857
+      },
+      {
+        "empresa": "PETROLEOS SUDAMERICANOS S.A.",
+        "petroleo_m3": 11243.8,
+        "petroleo_mbbl_d": 2.28,
+        "gas_miles_m3": 3717.4,
+        "pozos_activos": 1058
+      },
+      {
+        "empresa": "CAPEX S.A.",
+        "petroleo_m3": 8493.28,
+        "petroleo_mbbl_d": 1.72,
+        "gas_miles_m3": 19785.4,
+        "pozos_activos": 168
+      },
+      {
+        "empresa": "TECPETROL S.A.",
+        "petroleo_m3": 3638.66,
+        "petroleo_mbbl_d": 0.74,
+        "gas_miles_m3": 12433.38,
+        "pozos_activos": 157
+      },
+      {
+        "empresa": "GEOPETROL DRILLING S.A.",
+        "petroleo_m3": 1150.09,
+        "petroleo_mbbl_d": 0.23,
+        "gas_miles_m3": 767.08,
+        "pozos_activos": 259
+      },
+      {
+        "empresa": "PAN AMERICAN ENERGY SL",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 5
+      },
+      {
+        "empresa": "ENERGICON S.A.",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 21
+      }
+    ],
+    "ranking_empresas_gas": [
+      {
+        "empresa": "CAPEX S.A.",
+        "petroleo_m3": 8493.28,
+        "petroleo_mbbl_d": 1.72,
+        "gas_miles_m3": 19785.4,
+        "pozos_activos": 168
+      },
+      {
+        "empresa": "TECPETROL S.A.",
+        "petroleo_m3": 3638.66,
+        "petroleo_mbbl_d": 0.74,
+        "gas_miles_m3": 12433.38,
+        "pozos_activos": 157
+      },
+      {
+        "empresa": "TANGO ENERGY ARGENTINA S.A.",
+        "petroleo_m3": 27453.64,
+        "petroleo_mbbl_d": 5.57,
+        "gas_miles_m3": 9926.69,
+        "pozos_activos": 1519
+      },
+      {
+        "empresa": "PETROLEOS SUDAMERICANOS S.A.",
+        "petroleo_m3": 11243.8,
+        "petroleo_mbbl_d": 2.28,
+        "gas_miles_m3": 3717.4,
+        "pozos_activos": 1058
+      },
+      {
+        "empresa": "YPF S.A.",
+        "petroleo_m3": 18903.46,
+        "petroleo_mbbl_d": 3.84,
+        "gas_miles_m3": 1682.6,
+        "pozos_activos": 857
+      },
+      {
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "petroleo_m3": 21308.29,
+        "petroleo_mbbl_d": 4.32,
+        "gas_miles_m3": 791.27,
+        "pozos_activos": 8
+      },
+      {
+        "empresa": "GEOPETROL DRILLING S.A.",
+        "petroleo_m3": 1150.09,
+        "petroleo_mbbl_d": 0.23,
+        "gas_miles_m3": 767.08,
+        "pozos_activos": 259
+      },
+      {
+        "empresa": "PAN AMERICAN ENERGY SL",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 5
+      },
+      {
+        "empresa": "ENERGICON S.A.",
+        "petroleo_m3": 0,
+        "petroleo_mbbl_d": 0,
+        "gas_miles_m3": 0,
+        "pozos_activos": 21
+      }
+    ],
+    "ranking_pozos_oil": [
+      {
+        "sigla": "PET.RN.CoS.x-3(h)v",
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "area": "CONFLUENCIA NORTE",
+        "yacimiento": "CONFLUENCIA NORTE",
+        "petroleo_m3": 6693.31,
+        "gas_miles_m3": 275.56,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 1358.1
+      },
+      {
+        "sigla": "PET.RN.CoS.x-2(st)",
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "area": "CONFLUENCIA SUR",
+        "yacimiento": "CONFLUENCIA SUR",
+        "petroleo_m3": 3304.28,
+        "gas_miles_m3": 139.63,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 670.4
+      },
+      {
+        "sigla": "PET.RN.CoN.x-3(h)",
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "area": "CONFLUENCIA NORTE",
+        "yacimiento": "CONFLUENCIA NORTE",
+        "petroleo_m3": 2965.81,
+        "gas_miles_m3": 91.83,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 601.8
+      },
+      {
+        "sigla": "PET.RN.CoS.x-5(h)",
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "area": "CONFLUENCIA SUR",
+        "yacimiento": "CONFLUENCIA SUR",
+        "petroleo_m3": 2679.64,
+        "gas_miles_m3": 104.88,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 543.7
+      },
+      {
+        "sigla": "PET.RN.CoS.x-4(h)",
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "area": "CONFLUENCIA SUR",
+        "yacimiento": "CONFLUENCIA SUR",
+        "petroleo_m3": 2109.41,
+        "gas_miles_m3": 79.86,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 428
+      },
+      {
+        "sigla": "PET.RN.CoN.x-1(st)",
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "area": "CONFLUENCIA NORTE",
+        "yacimiento": "CONFLUENCIA NORTE",
+        "petroleo_m3": 1812.26,
+        "gas_miles_m3": 51.12,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 367.7
+      },
+      {
+        "sigla": "PET.RN.CoN.x-2(h)",
+        "empresa": "PHOENIX GLOBAL RESOURCES S.A.",
+        "area": "CONFLUENCIA NORTE",
+        "yacimiento": "CONFLUENCIA NORTE",
+        "petroleo_m3": 1743.57,
+        "gas_miles_m3": 48.39,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 353.8
+      },
+      {
+        "sigla": "CSJ.RN.LY.a-2",
+        "empresa": "CAPEX S.A.",
+        "area": "LA YESERA",
+        "yacimiento": "LA YESERA",
+        "petroleo_m3": 1409.44,
+        "gas_miles_m3": 1166.55,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 286
+      },
+      {
+        "sigla": "APS.RN.LY-1002",
+        "empresa": "CAPEX S.A.",
+        "area": "LA YESERA",
+        "yacimiento": "LA YESERA",
+        "petroleo_m3": 784.8,
+        "gas_miles_m3": 356.5,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 159.2
+      },
+      {
+        "sigla": "TPT.RN.PdlCh.x-1",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "PALENQUE DE LA CHINA",
+        "petroleo_m3": 770.48,
+        "gas_miles_m3": 3872.75,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 156.3
+      },
+      {
+        "sigla": "TPT.RN.PdlCh.a-2",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "PALENQUE DE LA CHINA",
+        "petroleo_m3": 599.04,
+        "gas_miles_m3": 3.16,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 121.5
+      },
+      {
+        "sigla": "YPF.RN.BPO.x-1",
+        "empresa": "PETROLEOS SUDAMERICANOS S.A.",
+        "area": "BAJO DEL PICHE",
+        "yacimiento": "BAJO DEL PICHE OESTE",
+        "petroleo_m3": 538.41,
+        "gas_miles_m3": 68.51,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 109.2
+      },
+      {
+        "sigla": "APS.RN.AV-1001",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "ANTICLINAL VIEJO",
+        "petroleo_m3": 482.43,
+        "gas_miles_m3": 51.64,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 97.9
+      },
+      {
+        "sigla": "YPF.RN.SP-345",
+        "empresa": "YPF S.A.",
+        "area": "SEÑAL PICADA - PUNTA BARDA",
+        "yacimiento": "SEÑAL PICADA",
+        "petroleo_m3": 445.31,
+        "gas_miles_m3": 0.34,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 90.4
+      },
+      {
+        "sigla": "APS.RN.AMa-1001",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "ANTICLINAL DE MARÍA",
+        "petroleo_m3": 351.28,
+        "gas_miles_m3": 55.12,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 71.3
+      },
+      {
+        "sigla": "YPF.RN.PuB-68",
+        "empresa": "YPF S.A.",
+        "area": "SEÑAL PICADA - PUNTA BARDA",
+        "yacimiento": "PUNTA  BARDA",
+        "petroleo_m3": 347.46,
+        "gas_miles_m3": 0.31,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 70.5
+      },
+      {
+        "sigla": "VIS.RN.EM-3020",
+        "empresa": "TANGO ENERGY ARGENTINA S.A.",
+        "area": "25 DE MAYO - MEDANITO SUD ESTE RN",
+        "yacimiento": "25 DE MAYO - MEDANITO SUDESTE RN",
+        "petroleo_m3": 345.53,
+        "gas_miles_m3": 28.69,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 70.1
+      },
+      {
+        "sigla": "YPF.RN.PuB-106",
+        "empresa": "YPF S.A.",
+        "area": "SEÑAL PICADA - PUNTA BARDA",
+        "yacimiento": "PUNTA  BARDA",
+        "petroleo_m3": 319.74,
+        "gas_miles_m3": 0.31,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 64.9
+      },
+      {
+        "sigla": "PBE.RN.EM-1182 (I)",
+        "empresa": "TANGO ENERGY ARGENTINA S.A.",
+        "area": "25 DE MAYO - MEDANITO SUD ESTE RN",
+        "yacimiento": "25 DE MAYO - MEDANITO SUDESTE RN",
+        "petroleo_m3": 316.21,
+        "gas_miles_m3": 9.39,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 64.2
+      },
+      {
+        "sigla": "YPF.RN.PuB-210",
+        "empresa": "YPF S.A.",
+        "area": "SEÑAL PICADA - PUNTA BARDA",
+        "yacimiento": "PUNTA  BARDA",
+        "petroleo_m3": 304.02,
+        "gas_miles_m3": 0.31,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 61.7
+      },
+      {
+        "sigla": "YPF.RN.SP-130",
+        "empresa": "YPF S.A.",
+        "area": "SEÑAL PICADA - PUNTA BARDA",
+        "yacimiento": "SEÑAL PICADA",
+        "petroleo_m3": 274.21,
+        "gas_miles_m3": 0.35,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 55.6
+      },
+      {
+        "sigla": "YPF.RN.EM-797",
+        "empresa": "PETROLEOS SUDAMERICANOS S.A.",
+        "area": "EL MEDANITO",
+        "yacimiento": "EL MEDANITO",
+        "petroleo_m3": 267.58,
+        "gas_miles_m3": 8.54,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 54.3
+      },
+      {
+        "sigla": "APS.RN.PZ-2005",
+        "empresa": "CAPEX S.A.",
+        "area": "PUESTO ZUÑIGA",
+        "yacimiento": "CNQ-32 PUESTO ZUÑIGA",
+        "petroleo_m3": 255.52,
+        "gas_miles_m3": 1891,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 51.8
+      },
+      {
+        "sigla": "PSA.RN.EMS.a-3",
+        "empresa": "PETROLEOS SUDAMERICANOS S.A.",
+        "area": "EL SANTIAGUEÑO",
+        "yacimiento": "EL MEDANITO SUR",
+        "petroleo_m3": 249.94,
+        "gas_miles_m3": 52.98,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 50.7
+      },
+      {
+        "sigla": "CHA.RN.Ela-1002",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "EL LÁTIGO",
+        "petroleo_m3": 246.76,
+        "gas_miles_m3": 10.3,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 50.1
+      },
+      {
+        "sigla": "APS.RN.ELO-1002",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "EL LÁTIGO OCCIDENTAL",
+        "petroleo_m3": 241.21,
+        "gas_miles_m3": 36.45,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 48.9
+      },
+      {
+        "sigla": "PC.RN.TA-1016",
+        "empresa": "TANGO ENERGY ARGENTINA S.A.",
+        "area": "JAGÜEL DE LOS MACHOS RN",
+        "yacimiento": "TAPERA AVENDAÑO",
+        "petroleo_m3": 240.89,
+        "gas_miles_m3": 15.56,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 48.9
+      },
+      {
+        "sigla": "CSJ.RN.ELO-6",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "EL LÁTIGO OCCIDENTAL",
+        "petroleo_m3": 240.22,
+        "gas_miles_m3": 36.3,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 48.7
+      },
+      {
+        "sigla": "SJ.RN.LN-27",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA NEGRA",
+        "petroleo_m3": 239.89,
+        "gas_miles_m3": 63.44,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 48.7
+      },
+      {
+        "sigla": "PSA.RN.EMS.a-5",
+        "empresa": "PETROLEOS SUDAMERICANOS S.A.",
+        "area": "EL SANTIAGUEÑO",
+        "yacimiento": "EL MEDANITO SUR",
+        "petroleo_m3": 239.59,
+        "gas_miles_m3": 52.98,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 48.6
+      }
+    ],
+    "ranking_pozos_gas": [
+      {
+        "sigla": "TPT.RN.PdlCh.x-1",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "PALENQUE DE LA CHINA",
+        "petroleo_m3": 770.48,
+        "gas_miles_m3": 3872.75,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 156.3
+      },
+      {
+        "sigla": "TPT.RN.ADIS.e-21",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "AGUADA DE LOS INDIOS SUR",
+        "petroleo_m3": 100.27,
+        "gas_miles_m3": 2311.12,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 20.3
+      },
+      {
+        "sigla": "APS.RN.PZ-2005",
+        "empresa": "CAPEX S.A.",
+        "area": "PUESTO ZUÑIGA",
+        "yacimiento": "CNQ-32 PUESTO ZUÑIGA",
+        "petroleo_m3": 255.52,
+        "gas_miles_m3": 1891,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 51.8
+      },
+      {
+        "sigla": "APS.RN.PZ.x-2001",
+        "empresa": "CAPEX S.A.",
+        "area": "PUESTO ZUÑIGA",
+        "yacimiento": "CNQ-32 PUESTO ZUÑIGA",
+        "petroleo_m3": 191.12,
+        "gas_miles_m3": 1833.56,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 38.8
+      },
+      {
+        "sigla": "APS.RN.PZ-2003",
+        "empresa": "CAPEX S.A.",
+        "area": "PUESTO ZUÑIGA",
+        "yacimiento": "CNQ-32 PUESTO ZUÑIGA",
+        "petroleo_m3": 191.64,
+        "gas_miles_m3": 1643,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 38.9
+      },
+      {
+        "sigla": "APS.RN.LMa-1015",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA DE MARÍA",
+        "petroleo_m3": 112.38,
+        "gas_miles_m3": 1519,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 22.8
+      },
+      {
+        "sigla": "APS.RN.LMa-1003",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA DE MARÍA",
+        "petroleo_m3": 84.29,
+        "gas_miles_m3": 1395,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 17.1
+      },
+      {
+        "sigla": "TPT.RN.ADIS-15",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "AGUADA DE LOS INDIOS SUR",
+        "petroleo_m3": 51.31,
+        "gas_miles_m3": 1314.84,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 10.4
+      },
+      {
+        "sigla": "APS.RN.LMa.a-1002",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA DE MARÍA",
+        "petroleo_m3": 98.33,
+        "gas_miles_m3": 1240,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 20
+      },
+      {
+        "sigla": "CHA.RN.LMa.x-8",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA DE MARÍA",
+        "petroleo_m3": 112.38,
+        "gas_miles_m3": 1205.99,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 22.8
+      },
+      {
+        "sigla": "CSJ.RN.LY.a-2",
+        "empresa": "CAPEX S.A.",
+        "area": "LA YESERA",
+        "yacimiento": "LA YESERA",
+        "petroleo_m3": 1409.44,
+        "gas_miles_m3": 1166.55,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 286
+      },
+      {
+        "sigla": "APS.RN.PZ-2007",
+        "empresa": "CAPEX S.A.",
+        "area": "PUESTO ZUÑIGA",
+        "yacimiento": "CNQ-32 PUESTO ZUÑIGA",
+        "petroleo_m3": 159.7,
+        "gas_miles_m3": 1147,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 32.4
+      },
+      {
+        "sigla": "TPT.RN.ADIS-5(d)",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "AGUADA DE LOS INDIOS SUR",
+        "petroleo_m3": 154.71,
+        "gas_miles_m3": 1064.4,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 31.4
+      },
+      {
+        "sigla": "APS.RN.PZ-2004",
+        "empresa": "CAPEX S.A.",
+        "area": "PUESTO ZUÑIGA",
+        "yacimiento": "CNQ-32 PUESTO ZUÑIGA",
+        "petroleo_m3": 124.84,
+        "gas_miles_m3": 1060.21,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 25.3
+      },
+      {
+        "sigla": "PPC.RN.CB-1",
+        "empresa": "TANGO ENERGY ARGENTINA S.A.",
+        "area": "ENTRE LOMAS",
+        "yacimiento": "CHARCO BAYO",
+        "petroleo_m3": 182.87,
+        "gas_miles_m3": 953.43,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 37.1
+      },
+      {
+        "sigla": "APS.RN.LMa-1018",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA DE MARÍA",
+        "petroleo_m3": 140.48,
+        "gas_miles_m3": 899,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 28.5
+      },
+      {
+        "sigla": "APS.RN.LMa-1009",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA DE MARÍA",
+        "petroleo_m3": 70.24,
+        "gas_miles_m3": 883.5,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 14.3
+      },
+      {
+        "sigla": "TPT.RN.ADIS.a-3",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "AGUADA DE LOS INDIOS SUR",
+        "petroleo_m3": 35.03,
+        "gas_miles_m3": 882.69,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 7.1
+      },
+      {
+        "sigla": "APS.RN.LMa-1008",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA DE MARÍA",
+        "petroleo_m3": 140.48,
+        "gas_miles_m3": 868,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 28.5
+      },
+      {
+        "sigla": "TPT.RN.ADIS-6",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "AGUADA DE LOS INDIOS SUR",
+        "petroleo_m3": 57.62,
+        "gas_miles_m3": 845.26,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 11.7
+      },
+      {
+        "sigla": "APS.RN.LMa.a-1016",
+        "empresa": "CAPEX S.A.",
+        "area": "LOMA NEGRA",
+        "yacimiento": "LOMA DE MARÍA",
+        "petroleo_m3": 84.29,
+        "gas_miles_m3": 775,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 17.1
+      },
+      {
+        "sigla": "PPC.RN.CB-4",
+        "empresa": "TANGO ENERGY ARGENTINA S.A.",
+        "area": "ENTRE LOMAS",
+        "yacimiento": "CHARCO BAYO",
+        "petroleo_m3": 141.13,
+        "gas_miles_m3": 678.18,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 28.6
+      },
+      {
+        "sigla": "YPF.RN.RN.x-2100",
+        "empresa": "YPF S.A.",
+        "area": "RIO NEUQUEN",
+        "yacimiento": "RIO NEUQUEN",
+        "petroleo_m3": 132.73,
+        "gas_miles_m3": 675.44,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 26.9
+      },
+      {
+        "sigla": "PPC.RN.CB-2",
+        "empresa": "TANGO ENERGY ARGENTINA S.A.",
+        "area": "ENTRE LOMAS",
+        "yacimiento": "CHARCO BAYO",
+        "petroleo_m3": 95.25,
+        "gas_miles_m3": 489.37,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 19.3
+      },
+      {
+        "sigla": "APS.RN.PZ-2006",
+        "empresa": "CAPEX S.A.",
+        "area": "PUESTO ZUÑIGA",
+        "yacimiento": "CNQ-32 PUESTO ZUÑIGA",
+        "petroleo_m3": 31.94,
+        "gas_miles_m3": 372,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 6.5
+      },
+      {
+        "sigla": "APS.RN.LY-1002",
+        "empresa": "CAPEX S.A.",
+        "area": "LA YESERA",
+        "yacimiento": "LA YESERA",
+        "petroleo_m3": 784.8,
+        "gas_miles_m3": 356.5,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 159.2
+      },
+      {
+        "sigla": "TPT.RN.ADIS.a-17",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "AGUADA DE LOS INDIOS SUR",
+        "petroleo_m3": 15.68,
+        "gas_miles_m3": 335.11,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 3.2
+      },
+      {
+        "sigla": "TPT.RN.LA-3",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "LOMA AZUL",
+        "petroleo_m3": 52.25,
+        "gas_miles_m3": 313.06,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 10.6
+      },
+      {
+        "sigla": "YPF.RN.LCa.xp-10",
+        "empresa": "YPF S.A.",
+        "area": "LOS CALDENES",
+        "yacimiento": "LOS CALDENES",
+        "petroleo_m3": 5.36,
+        "gas_miles_m3": 299.58,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 1.1
+      },
+      {
+        "sigla": "TPT.RN.ADIS-4(d)",
+        "empresa": "TECPETROL S.A.",
+        "area": "AGUA SALADA",
+        "yacimiento": "AGUADA DE LOS INDIOS SUR",
+        "petroleo_m3": 41.12,
+        "gas_miles_m3": 284.81,
+        "lat": null,
+        "lon": null,
+        "petroleo_bbl_d": 8.3
+      }
+    ],
+    "serie_12m": [
+      {
+        "anio": 2025,
+        "mes": 11,
+        "dias": 30,
+        "periodo": "11/2025",
+        "petroleo_m3": 106879.4,
+        "petroleo_mbbl_d": 22.41,
+        "gas_miles_m3": 76273.23,
+        "variacion_pet_pct": null,
+        "variacion_mbbl_d_pct": null,
+        "variacion_gas_pct": null
+      },
+      {
+        "anio": 2025,
+        "mes": 12,
+        "dias": 31,
+        "periodo": "12/2025",
+        "petroleo_m3": 120211.17,
+        "petroleo_mbbl_d": 24.39,
+        "gas_miles_m3": 78660.66,
+        "variacion_pet_pct": 12.47,
+        "variacion_mbbl_d_pct": 8.85,
+        "variacion_gas_pct": 3.13
+      },
+      {
+        "anio": 2026,
+        "mes": 1,
+        "dias": 31,
+        "periodo": "01/2026",
+        "petroleo_m3": 121183.51,
+        "petroleo_mbbl_d": 24.59,
+        "gas_miles_m3": 76043.9,
+        "variacion_pet_pct": 0.81,
+        "variacion_mbbl_d_pct": 0.81,
+        "variacion_gas_pct": -3.33
+      },
+      {
+        "anio": 2026,
+        "mes": 2,
+        "dias": 28,
+        "periodo": "02/2026",
+        "petroleo_m3": 101449.18,
+        "petroleo_mbbl_d": 22.79,
+        "gas_miles_m3": 66300.27,
+        "variacion_pet_pct": -16.28,
+        "variacion_mbbl_d_pct": -7.32,
+        "variacion_gas_pct": -12.81
+      },
+      {
+        "anio": 2026,
+        "mes": 3,
+        "dias": 31,
+        "periodo": "03/2026",
+        "petroleo_m3": 115781.85,
+        "petroleo_mbbl_d": 23.49,
+        "gas_miles_m3": 69720.33,
+        "variacion_pet_pct": 14.13,
+        "variacion_mbbl_d_pct": 3.08,
+        "variacion_gas_pct": 5.16
+      },
+      {
+        "anio": 2026,
+        "mes": 4,
+        "dias": 30,
+        "periodo": "04/2026",
+        "petroleo_m3": 107926.23,
+        "petroleo_mbbl_d": 22.63,
+        "gas_miles_m3": 68134.29,
+        "variacion_pet_pct": -6.78,
+        "variacion_mbbl_d_pct": -3.68,
+        "variacion_gas_pct": -2.27
+      },
+      {
+        "anio": 2026,
+        "mes": 5,
+        "dias": 31,
+        "periodo": "05/2026",
+        "petroleo_m3": 108910.58,
+        "petroleo_mbbl_d": 22.1,
+        "gas_miles_m3": 72920.1,
+        "variacion_pet_pct": 0.91,
+        "variacion_mbbl_d_pct": -2.34,
+        "variacion_gas_pct": 7.02
+      },
+      {
+        "anio": 2026,
+        "mes": 6,
+        "dias": 30,
+        "periodo": "06/2026",
+        "petroleo_m3": 102087.83,
+        "petroleo_mbbl_d": 21.4,
+        "gas_miles_m3": 79239.75,
+        "variacion_pet_pct": -6.26,
+        "variacion_mbbl_d_pct": -3.14,
+        "variacion_gas_pct": 8.67
+      },
+      {
+        "anio": 2026,
+        "mes": 7,
+        "dias": 31,
+        "periodo": "07/2026",
+        "petroleo_m3": 104664.43,
+        "petroleo_mbbl_d": 21.24,
+        "gas_miles_m3": 75878.84,
+        "variacion_pet_pct": 2.52,
+        "variacion_mbbl_d_pct": -0.78,
+        "variacion_gas_pct": -4.24
+      },
+      {
+        "anio": 2026,
+        "mes": 8,
+        "dias": 31,
+        "periodo": "08/2026",
+        "petroleo_m3": 103463.88,
+        "petroleo_mbbl_d": 20.99,
+        "gas_miles_m3": 70534.97,
+        "variacion_pet_pct": -1.15,
+        "variacion_mbbl_d_pct": -1.15,
+        "variacion_gas_pct": -7.04
+      },
+      {
+        "anio": 2026,
+        "mes": 9,
+        "dias": 30,
+        "periodo": "09/2026",
+        "petroleo_m3": 97413.2,
+        "petroleo_mbbl_d": 20.42,
+        "gas_miles_m3": 67237.74,
+        "variacion_pet_pct": -5.85,
+        "variacion_mbbl_d_pct": -2.71,
+        "variacion_gas_pct": -4.67
+      },
+      {
+        "anio": 2026,
+        "mes": 10,
+        "dias": 31,
+        "periodo": "10/2026",
+        "petroleo_m3": 92191.22,
+        "petroleo_mbbl_d": 18.71,
+        "gas_miles_m3": 49103.83,
+        "variacion_pet_pct": -5.36,
+        "variacion_mbbl_d_pct": -8.41,
+        "variacion_gas_pct": -26.97
+      }
+    ],
+    "periodos_disponibles": [
+      {
+        "anio": 2025,
+        "mes": 1,
+        "value": "2025-01",
+        "label": "01/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 2,
+        "value": "2025-02",
+        "label": "02/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 3,
+        "value": "2025-03",
+        "label": "03/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 4,
+        "value": "2025-04",
+        "label": "04/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 5,
+        "value": "2025-05",
+        "label": "05/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 6,
+        "value": "2025-06",
+        "label": "06/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 7,
+        "value": "2025-07",
+        "label": "07/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 8,
+        "value": "2025-08",
+        "label": "08/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 9,
+        "value": "2025-09",
+        "label": "09/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 10,
+        "value": "2025-10",
+        "label": "10/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 11,
+        "value": "2025-11",
+        "label": "11/2025"
+      },
+      {
+        "anio": 2025,
+        "mes": 12,
+        "value": "2025-12",
+        "label": "12/2025"
+      },
+      {
+        "anio": 2026,
+        "mes": 1,
+        "value": "2026-01",
+        "label": "01/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 2,
+        "value": "2026-02",
+        "label": "02/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 3,
+        "value": "2026-03",
+        "label": "03/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 4,
+        "value": "2026-04",
+        "label": "04/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 5,
+        "value": "2026-05",
+        "label": "05/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 6,
+        "value": "2026-06",
+        "label": "06/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 7,
+        "value": "2026-07",
+        "label": "07/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 8,
+        "value": "2026-08",
+        "label": "08/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 9,
+        "value": "2026-09",
+        "label": "09/2026"
+      },
+      {
+        "anio": 2026,
+        "mes": 10,
+        "value": "2026-10",
+        "label": "10/2026"
+      }
+    ]
   }
 }
