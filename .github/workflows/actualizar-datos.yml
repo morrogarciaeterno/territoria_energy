@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Actualizar datos JSON desde endpoints
         run: |
-          python -c '
+          python - <<'EOF'
           import json
           import urllib.request
           from datetime import datetime, timezone
@@ -53,7 +53,6 @@ jobs:
               print(f"[NO-CHANGE] {path}")
               return False
 
-          # 1. Estadisticas Capitulo IV por cuenca / provincia
           cap4 = load_json_safe("estadisticas_cap4.json", {})
           if not isinstance(cap4, dict):
               cap4 = {}
@@ -71,20 +70,19 @@ jobs:
                       prev = cap4.get(key)
                       prev_cmp = {k: v for k, v in prev.items() if k != "fecha_actualizacion"} if isinstance(prev, dict) else None
                       new_cmp = {k: v for k, v in payload.items() if k != "fecha_actualizacion"}
+                      periodo = payload.get("periodo")
                       if new_cmp != prev_cmp:
                           payload["fecha_actualizacion"] = ahora_iso
                           cap4[key] = payload
-                          print(f"[FETCH-OK] estadisticas_cap4[{key}] periodo={payload.get(\"periodo\")}")
+                          print(f"[FETCH-OK] estadisticas_cap4[{key}] periodo={periodo}")
                       else:
-                          print(f"[SAME-DATA] estadisticas_cap4[{key}] periodo={payload.get(\"periodo\")}")
+                          print(f"[SAME-DATA] estadisticas_cap4[{key}] periodo={periodo}")
               except Exception as e:
                   print(f"[SKIP] estadisticas_cap4[{key}]: {e}")
 
           if cap4:
               save_if_changed("estadisticas_cap4.json", cap4)
 
-          # 2. Modulos Fracturas, Economia VM, Perforacion y Proveedores/Rigs
-          # Solo se actualiza el archivo y su fecha si el endpoint devuelve datos validos distintos a los actuales.
           module_targets = [
               {
                   "file": "fracturas_vm.json",
@@ -138,9 +136,6 @@ jobs:
                   print(f"[KEEP] {fn}: sin respuesta valida nueva, se conserva intacto")
                   continue
 
-              if isinstance(fetched, dict) and isinstance(fetched.get("meta"), dict):
-                  fetched["meta"].setdefault("actualizado", hoy)
-
               def strip_dates(obj):
                   if isinstance(obj, dict):
                       out = {}
@@ -164,7 +159,7 @@ jobs:
                       fetched.setdefault("fecha_actualizacion", ahora_iso)
 
               save_if_changed(fn, fetched)
-          '
+          EOF
       - name: Commit y push si hubo cambios
         run: |
           git config user.name "github-actions[bot]"
