@@ -58,27 +58,44 @@ jobs:
               cap4 = {}
 
           cap4_endpoints = {
-              "NEUQUINA": "https://territoria-energy-api.elexpreso17.workers.dev/api/estadisticas?cuenca=NEUQUINA&top=15",
-              "CUYANA": "https://territoria-energy-api.elexpreso17.workers.dev/api/estadisticas?cuenca=CUYANA&top=15",
-              "RIONEGRO": "https://territoria-energy-preprocessor.elexpreso17.workers.dev/api/estadisticas?provincia=RIO%20NEGRO&top=15",
+              "NEUQUINA": [
+                  "https://territoria-energy-api.elexpreso17.workers.dev/api/estadisticas?cuenca=NEUQUINA&top=15",
+                  "https://territoria-energy-preprocessor.elexpreso17.workers.dev/api/estadisticas?cuenca=NEUQUINA&top=15",
+              ],
+              "CUYANA": [
+                  "https://territoria-energy-api.elexpreso17.workers.dev/api/estadisticas?cuenca=CUYANA&top=15",
+                  "https://territoria-energy-preprocessor.elexpreso17.workers.dev/api/estadisticas?cuenca=CUYANA&top=15",
+              ],
+              "RIONEGRO": [
+                  "https://territoria-energy-preprocessor.elexpreso17.workers.dev/api/estadisticas?provincia=RIO%20NEGRO&top=15",
+                  "https://territoria-energy-api.elexpreso17.workers.dev/api/estadisticas?provincia=RIO%20NEGRO&top=15",
+              ],
           }
 
-          for key, url in cap4_endpoints.items():
-              try:
-                  payload = fetch_json(url)
-                  if isinstance(payload, dict) and payload.get("ok") and payload.get("periodo") and payload.get("resumen_mes"):
-                      prev = cap4.get(key)
-                      prev_cmp = {k: v for k, v in prev.items() if k != "fecha_actualizacion"} if isinstance(prev, dict) else None
-                      new_cmp = {k: v for k, v in payload.items() if k != "fecha_actualizacion"}
-                      periodo = payload.get("periodo")
-                      if new_cmp != prev_cmp:
-                          payload["fecha_actualizacion"] = ahora_iso
-                          cap4[key] = payload
-                          print(f"[FETCH-OK] estadisticas_cap4[{key}] periodo={periodo}")
-                      else:
-                          print(f"[SAME-DATA] estadisticas_cap4[{key}] periodo={periodo}")
-              except Exception as e:
-                  print(f"[SKIP] estadisticas_cap4[{key}]: {e}")
+          for key, urls in cap4_endpoints.items():
+              payload = None
+              for url in urls:
+                  try:
+                      candidate = fetch_json(url)
+                      if isinstance(candidate, dict) and candidate.get("ok") and candidate.get("periodo") and candidate.get("resumen_mes"):
+                          payload = candidate
+                          break
+                  except Exception as e:
+                      print(f"[SKIP] estadisticas_cap4[{key}] ({url}): {e}")
+
+              if payload is not None:
+                  prev = cap4.get(key)
+                  prev_cmp = {k: v for k, v in prev.items() if k != "fecha_actualizacion"} if isinstance(prev, dict) else None
+                  new_cmp = {k: v for k, v in payload.items() if k != "fecha_actualizacion"}
+                  periodo = payload.get("periodo")
+                  if new_cmp != prev_cmp:
+                      payload["fecha_actualizacion"] = ahora_iso
+                      cap4[key] = payload
+                      print(f"[FETCH-OK] estadisticas_cap4[{key}] periodo={periodo}")
+                  else:
+                      print(f"[SAME-DATA] estadisticas_cap4[{key}] periodo={periodo}")
+              else:
+                  print(f"[KEEP] estadisticas_cap4[{key}]: sin respuesta valida nueva")
 
           if cap4:
               save_if_changed("estadisticas_cap4.json", cap4)
