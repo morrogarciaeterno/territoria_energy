@@ -109,7 +109,7 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:0 1
 .row b{font-size:10px;text-align:right;overflow-wrap:anywhere}
 .loading{padding:20px;text-align:center;color:var(--mut);font-size:12px}
 
-/* === PANTALLA DE INGRESO SPLIT-SCREEN CON PORTADA INTEGRADA === */
+/* === PANTALLA DE INGRESO SPLIT-SCREEN CON LOGO_MININ.PNG === */
 #energyWelcome{
   position:fixed;
   inset:0;
@@ -127,16 +127,40 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:0 1
   position:relative;
   display:flex;
   flex-direction:column;
-  justify-content:flex-end;
+  justify-content:center;
+  align-items:center;
   padding:42px 48px;
   overflow:hidden;
-  background-color:#0e0f12;
-  background-image:linear-gradient(180deg,rgba(14,15,18,.12) 0%,rgba(14,15,18,.35) 55%,rgba(14,15,18,.92) 100%),url('portada_energy.jpg');
-  background-size:cover;
-  background-position:center;
-  background-repeat:no-repeat;
+  background:
+    radial-gradient(circle at 50% 42%,rgba(232,146,45,.18),transparent 48%),
+    radial-gradient(circle at 20% 80%,rgba(86,194,168,.10),transparent 45%),
+    linear-gradient(155deg,#181b22 0%,#0e0f12 100%);
 }
-#energyWelcome .welcomeArtFooter{position:relative;z-index:2;max-width:540px}
+#energyWelcome .welcomeArt::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background-image:
+    linear-gradient(to right,rgba(255,255,255,.03) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:36px 36px;
+  pointer-events:none;
+}
+#energyWelcome .welcomeMainLogo{
+  position:relative;
+  z-index:2;
+  width:min(440px,78%);
+  max-height:58vh;
+  object-fit:contain;
+  filter:drop-shadow(0 18px 36px rgba(0,0,0,.65));
+  margin-bottom:28px;
+}
+#energyWelcome .welcomeArtFooter{
+  position:relative;
+  z-index:2;
+  text-align:center;
+  max-width:540px;
+}
 #energyWelcome .welcomeArtFooter small{display:inline-block;padding:5px 10px;border-radius:4px;border:1px solid rgba(232,146,45,.45);background:rgba(14,15,18,.78);color:var(--en-copper);font-size:10px;font-weight:800;letter-spacing:.12em;margin-bottom:12px;backdrop-filter:blur(4px)}
 #energyWelcome .welcomeArtFooter h3{margin:0;font-size:clamp(22px,2.2vw,30px);font-weight:700;line-height:1.25;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.75)}
 #energyWelcome .welcomeSide{
@@ -184,6 +208,7 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:0 1
 <!-- 1. INGRESO SPLIT-SCREEN -->
 <section id="energyWelcome" aria-label="Bienvenida a Territoria Energy">
   <div class="welcomeArt">
+    <img src="logo_minin.png" alt="Territoria Energy" class="welcomeMainLogo">
     <div class="welcomeArtFooter">
       <small>ARGENTINA · CUENCAS Y CATASTRO</small>
       <h3>Monitoreo territorial de hidrocarburos y minería en un solo tablero.</h3>
