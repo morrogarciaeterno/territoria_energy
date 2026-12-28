@@ -779,6 +779,7 @@ footer{
               <button type="button" class="back-btn" style="border-color:#e8922d;color:#e8922d" onclick="cargarCapaMineria('MENDOZA')">MENDOZA</button>
               <button type="button" class="back-btn" style="border-color:#56c2a8;color:#56c2a8" onclick="cargarCapaMineria('SAN JUAN')">SAN JUAN</button>
               <button type="button" class="back-btn" onclick="cargarCapaMineria('ALL')">AMBAS</button>
+              <button type="button" class="back-btn" style="border-color:#e8922d;color:#e8922d" onclick="toggleEstadisticasMineria()">📊 ESTADÍSTICAS</button>
               <button type="button" class="back-btn" onclick="volverSelectorMineria()">← VOLVER A MINERÍA</button>
               <button type="button" class="back-btn" onclick="energyShowSectors()">⌂ INICIO / SECTORES</button>
             </div>
@@ -789,6 +790,10 @@ footer{
               <div id="miningMap" style="width:100%;height:100%"></div>
             </div>
             <aside class="side" style="height:100%">
+              <section class="card" id="miningStatsCard" style="border-color:#e8922d;display:none">
+                <div class="ch"><h3>ESTADÍSTICAS · MENDOZA</h3><button type="button" class="back-btn" style="padding:5px 9px" onclick="toggleEstadisticasMineria()">CERRAR</button></div>
+                <div class="cb" id="miningStatsBody" aria-live="polite">Esperando datos…</div>
+              </section>
               <section class="card" style="border-color:#2a2e37">
                 <div class="ch"><h3>FILTROS MINING</h3><span id="miningCount">0 REGISTROS</span></div>
                 <div class="cb">
@@ -7924,7 +7929,35 @@ async function cargarCapaMineria(prov = 'MENDOZA') {
   ];
   $('miningLayerTag').textContent = miningFeatures.length ? `LOCAL 8085 · ${miningFeatures.length}` : 'SIN ARCHIVOS GEOJSON';
   poblarSelectoresMineria();
+  actualizarEstadisticasMineria();
   renderizarMineria(true);
+}
+
+// Estadísticas calculadas desde el GeoJSON ya cargado. No modifica las capas existentes.
+function toggleEstadisticasMineria() {
+  const card = document.getElementById('miningStatsCard');
+  if (!card) return;
+  card.style.display = card.style.display === 'none' ? '' : 'none';
+  if (card.style.display !== 'none') actualizarEstadisticasMineria();
+}
+function actualizarEstadisticasMineria() {
+  const out = document.getElementById('miningStatsBody');
+  if (!out) return;
+  const registros = miningFeatures.filter(f => String(f.properties?.provincia || '').toUpperCase() === 'MENDOZA');
+  if (!registros.length) { out.textContent = 'No hay datos de Mendoza cargados. Se conservan los últimos archivos del servidor.'; return; }
+  const contar = key => {
+    const m = new Map();
+    registros.forEach(f => {
+      const p = f.properties || {};
+      const valor = String(p[key] ?? '').trim() || 'SIN DATO';
+      m.set(valor, (m.get(valor) || 0) + 1);
+    });
+    return [...m].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0], 'es'));
+  };
+  const lista = (titulo, key) => '<div style="margin-top:12px"><b style="color:#e8922d">'+titulo+'</b>' +
+    contar(key).slice(0,8).map(([nombre,n]) => '<div class="row"><span>'+esc(nombre)+'</span><b>'+n.toLocaleString('es-AR')+'</b></div>').join('') + '</div>';
+  out.innerHTML = '<div class="banner"><b>'+registros.length.toLocaleString('es-AR')+' REGISTROS MINEROS</b><small>Calculados desde el GeoJSON cargado · no son datos en tiempo real</small></div>' +
+    lista('CATEGORÍAS','categoria') + lista('MINERALES','mineral') + lista('ESTADOS LEGALES','estado_leg') + lista('TITULARES (PRINCIPALES)','titular');
 }
 
 function setMiningBaseVisible(show) {
